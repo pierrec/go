@@ -567,6 +567,30 @@ func (check *Checker) stmt(ctxt stmtContext, s ast.Stmt) {
 			if res.Len() > 0 {
 				lhs = res.vars
 			}
+			// A "?" expression in a return statement also returns the
+			// propagated error (or nil) as the function's last result.
+			// The "?" expression is checked here (it may not have been
+			// checked yet); the check records the call's full result
+			// tuple, including the propagated error.
+			if len(s.Results) == 1 {
+				if te, ok := ast.Unparen(s.Results[0]).(*ast.TryExpr); ok {
+					var x operand
+					check.rawExpr(nil, nil, &x, te, nil, false)
+					if tup, ok := check.tryTypes[te]; ok && tup.Len() == res.Len() {
+						rhs := make([]*operand, tup.Len())
+						for i, v := range tup.vars {
+							rhs[i] = &operand{mode_: value, expr: te, typ_: v.typ}
+						}
+						for i, v := range lhs {
+							check.initVar(v, rhs[i], "return statement")
+						}
+						break
+					}
+					if !x.isValid() {
+						break // error already reported
+					}
+				}
+			}
 			check.initVars(lhs, s.Results, s)
 		}
 

@@ -1218,6 +1218,20 @@ loop:
 			t.ArgList, t.HasDots = p.argList()
 			x = t
 
+		case _Question:
+			// X?
+			if _, ok := Unparen(x).(*CallExpr); !ok {
+				p.syntaxError("? must follow a function call")
+				p.next()
+				continue
+			}
+			t := new(TryExpr)
+			t.pos = pos
+			t.X = x
+			t.Question = pos
+			p.next()
+			x = t
+
 		case _Lbrace:
 			// operand may have returned a parenthesized complit
 			// type; accept it but complain if we have a complit

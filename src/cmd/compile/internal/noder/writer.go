@@ -11,6 +11,7 @@ import (
 	"go/version"
 	"internal/buildcfg"
 	"internal/pkgbits"
+	"internal/types/errors"
 	"os"
 	"slices"
 	"strings"
@@ -1440,6 +1441,12 @@ func (w *writer) stmt1(stmt syntax.Stmt) {
 		}
 
 	case *syntax.ExprStmt:
+		if te, ok := syntax.Unparen(stmt.X).(*syntax.TryExpr); ok {
+			w.Code(stmtTryExpr)
+			w.pos(stmt)
+			w.expr(te.X)
+			break
+		}
 		w.Code(stmtExpr)
 		w.expr(stmt.X)
 
@@ -1458,6 +1465,16 @@ func (w *writer) stmt1(stmt syntax.Stmt) {
 		w.stmt1(stmt.Stmt)
 
 	case *syntax.ReturnStmt:
+		results := syntax.UnpackListExpr(stmt.Results)
+		if len(results) == 1 {
+			if te, ok := syntax.Unparen(results[0]).(*syntax.TryExpr); ok {
+				w.Code(stmtTryReturn)
+				w.pos(stmt)
+				w.expr(te.X)
+				break
+			}
+		}
+
 		w.Code(stmtReturn)
 		w.pos(stmt)
 
@@ -1465,7 +1482,7 @@ func (w *writer) stmt1(stmt syntax.Stmt) {
 		dstType := func(i int) types2.Type {
 			return resultTypes.At(i).Type()
 		}
-		w.multiExpr(stmt, dstType, syntax.UnpackListExpr(stmt.Results))
+		w.multiExpr(stmt, dstType, results)
 
 	case *syntax.SelectStmt:
 		w.Code(stmtSelect)
@@ -1538,6 +1555,19 @@ func (w *writer) declStmt(decl syntax.Decl) {
 func (w *writer) assignStmt(pos poser, lhs0, rhs0 syntax.Expr) {
 	lhs := syntax.UnpackListExpr(lhs0)
 	rhs := syntax.UnpackListExpr(rhs0)
+
+	if len(rhs) == 1 {
+		if te, ok := syntax.Unparen(rhs[0]).(*syntax.TryExpr); ok {
+			w.Code(stmtTryAssign)
+			w.pos(pos)
+			w.Len(len(lhs))
+			for _, expr := range lhs {
+				w.assign(expr)
+			}
+			w.expr(te.X)
+			return
+		}
+	}
 
 	w.Code(stmtAssign)
 	w.pos(pos)
@@ -1954,6 +1984,15 @@ func (w *writer) expr(expr syntax.Expr) {
 	switch expr := expr.(type) {
 	default:
 		w.p.unexpected("expression", expr)
+
+	case *syntax.TryExpr:
+		// "?" expressions are only supported as expression statements,
+		// assignment operands, and return statement operands; those
+		// contexts are handled by dedicated statement encodings.
+		base.ErrorfAt(w.p.m.makeXPos(expr.Pos()), errors.UnsupportedFeature, "try (?) expression not supported in this context")
+		w.Code(exprZero)
+		w.pos(expr)
+		w.typ(w.p.typeOf(expr))
 
 	case *syntax.CompositeLit:
 		w.Code(exprCompLit)

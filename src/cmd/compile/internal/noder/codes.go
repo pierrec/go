@@ -28,6 +28,9 @@ const (
 	stmtFor
 	stmtSwitch
 	stmtSelect
+	stmtTryExpr   // "?" expression used as an expression statement
+	stmtTryAssign // "?" expression as the RHS of an assignment
+	stmtTryReturn // "?" expression as the operand of a return statement
 )
 
 // A codeExpr distinguishes among expression encodings.

@@ -898,6 +898,9 @@ scanAgain:
 		case ';':
 			tok = token.SEMICOLON
 			lit = ";"
+		case '?':
+			insertSemi = true
+			tok = token.QUESTION
 		case '(':
 			tok = token.LPAREN
 		case ')':

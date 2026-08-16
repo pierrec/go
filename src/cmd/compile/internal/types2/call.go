@@ -348,6 +348,108 @@ func (check *Checker) callExpr(x *operand, call *syntax.CallExpr) exprKind {
 	return statement
 }
 
+// tryExpr checks a "?" expression. A "?" expression is a function call
+// whose last result is an error; it is propagated to the enclosing
+// function, which must have a matching error as its last result. The
+// call's remaining results become the results of the expression.
+func (check *Checker) tryExpr(x *operand, e *syntax.TryExpr) {
+	// Evaluate the call; its last result must be an error.
+	var call operand
+	check.rawExpr(nil, nil, &call, e.X, nil, false)
+	if !call.isValid() {
+		x.invalidate()
+		x.expr = e
+		return
+	}
+	if call.mode() == commaerr {
+		// cgo calls synthesize their error result; not supported.
+		check.error(e, InvalidSyntaxTree, "cannot use ? on a cgo call")
+		x.invalidate()
+		x.expr = e
+		return
+	}
+
+	// Collect the call's result types.
+	var resultTypes []Type
+	switch t, ok := call.typ().(*Tuple); {
+	case call.mode() == novalue:
+		// no results
+	case ok:
+		resultTypes = make([]Type, len(t.vars))
+		for i, v := range t.vars {
+			resultTypes[i] = v.typ
+		}
+	default:
+		resultTypes = []Type{call.typ()}
+	}
+	n := len(resultTypes)
+	if n == 0 {
+		check.errorf(e, InvalidSyntaxTree, "cannot use ? on %s: it has no results", &call)
+		x.invalidate()
+		x.expr = e
+		return
+	}
+
+	// The last result must be an error.
+	errType := resultTypes[n-1]
+	errIface := universeError.Underlying().(*Interface)
+	if !Implements(errType, errIface) {
+		check.errorf(e, InvalidSyntaxTree, "cannot use ? on %s: last result %s is not an error", &call, errType)
+		x.invalidate()
+		x.expr = e
+		return
+	}
+
+	// The enclosing function must have an error as its last result,
+	// and the call's error must be assignable to it.
+	sig := check.sig
+	if sig == nil {
+		check.error(e, InvalidSyntaxTree, "cannot use ? outside of a function body")
+		x.invalidate()
+		x.expr = e
+		return
+	}
+	res := sig.results
+	if res == nil || res.Len() == 0 || !Implements(res.vars[res.Len()-1].typ, errIface) {
+		check.errorf(e, InvalidSyntaxTree, "cannot use ?: %s does not return an error as its last result", sig)
+		x.invalidate()
+		x.expr = e
+		return
+	}
+	resErr := res.vars[res.Len()-1].typ
+	if ok, _ := (&operand{mode_: value, typ_: errType}).assignableTo(check, resErr, nil); !ok {
+		check.errorf(e, IncompatibleAssign, "cannot propagate %s to %s", errType, resErr)
+		x.invalidate()
+		x.expr = e
+		return
+	}
+
+	// The expression's results are the call's results without the error;
+	// the full tuple (including the error) is remembered for return
+	// statements, where the error is returned as the last result.
+	vars := make([]*Var, n)
+	for i, typ := range resultTypes {
+		vars[i] = NewVar(e.Pos(), check.pkg, "", typ)
+	}
+	if check.tryTypes == nil {
+		check.tryTypes = make(map[syntax.Expr]*Tuple)
+	}
+	check.tryTypes[e] = NewTuple(vars...)
+
+	switch n {
+	case 1:
+		x.mode_ = novalue // only the error result; usable as a statement
+	default:
+		x.mode_ = value
+		x.typ_ = NewTuple(vars[:n-1]...)
+		if n == 2 {
+			x.typ_ = vars[0].typ // unpack the single result
+		}
+	}
+	x.expr = e
+	check.hasCallOrRecv = true
+}
+
 // exprList evaluates a list of expressions and returns the corresponding operands.
 // A single-element expression list may evaluate to multiple operands.
 func (check *Checker) exprList(elist []syntax.Expr) (xlist []*operand) {

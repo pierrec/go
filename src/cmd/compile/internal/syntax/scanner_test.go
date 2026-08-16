@@ -138,7 +138,7 @@ func TestEmbeddedTokens(t *testing.T) {
 			}
 			nlsemi = want.tok == _IncOp
 
-		case _Rparen, _Rbrack, _Rbrace, _Break, _Continue, _Fallthrough, _Return:
+		case _Rparen, _Rbrack, _Rbrace, _Break, _Continue, _Fallthrough, _Return, _Question:
 			nlsemi = true
 		}
 
@@ -292,6 +292,7 @@ var sampleTokens = [...]struct {
 	{_Colon, ":", 0, 0},
 	{_Dot, ".", 0, 0},
 	{_DotDotDot, "...", 0, 0},
+	{_Question, "?", 0, 0},
 
 	// keywords
 	{_Break, "break", 0, 0},

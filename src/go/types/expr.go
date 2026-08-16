@@ -1125,6 +1125,13 @@ func (check *Checker) exprInternal(T *target, U Type, x *operand, e ast.Expr, hi
 	case *ast.CallExpr:
 		return check.callExpr(x, e)
 
+	case *ast.TryExpr:
+		check.tryExpr(x, e)
+		if !x.isValid() {
+			goto Error
+		}
+		return statement // "?" expressions may appear in statement context
+
 	case *ast.StarExpr:
 		check.exprOrType(x, e.X, false)
 		switch x.mode() {

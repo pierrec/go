@@ -261,6 +261,14 @@ type (
 		expr
 	}
 
+	// X? propagates the error result of the function call X to the
+	// enclosing function, returning its remaining results on success.
+	TryExpr struct {
+		X        Expr // X must be a function call
+		Question Pos  // position of ?
+		expr
+	}
+
 	// ElemList[0], ElemList[1], ...
 	ListExpr struct {
 		ElemList []Expr

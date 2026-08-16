@@ -433,6 +433,9 @@ func (p *printer) printRawNode(n Node) {
 		}
 		p.print(_Rparen)
 
+	case *TryExpr:
+		p.print(n.X, _Question)
+
 	case *Operation:
 		if n.Y == nil {
 			// unary expr

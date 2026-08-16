@@ -164,6 +164,7 @@ type Checker struct {
 	// environment within which the current object is type-checked (valid only
 	// for the duration of type-checking a specific object)
 	environment
+	tryTypes map[ast.Expr]*Tuple // maps "?" expressions to the tuples of their calls' results (including the propagated error)
 
 	// debugging
 	posStack []positioner // stack of source positions seen; used for panic tracing

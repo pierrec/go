@@ -1740,6 +1740,16 @@ func (p *parser) parsePrimaryExpr(x ast.Expr) ast.Expr {
 			x = p.parseIndexOrSliceOrInstance(x)
 		case token.LPAREN:
 			x = p.parseCallOrConversion(x)
+		case token.QUESTION:
+			if _, ok := ast.Unparen(x).(*ast.CallExpr); !ok {
+				pos := p.pos
+				p.errorExpected(pos, "function call before ?")
+				p.next() // make progress
+				x = &ast.BadExpr{From: pos, To: pos + 1}
+			} else {
+				x = &ast.TryExpr{X: x, Try: p.pos}
+				p.next()
+			}
 		case token.LBRACE:
 			// operand may have returned a parenthesized complit
 			// type; accept it but complain if we have a complit

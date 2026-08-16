@@ -109,6 +109,10 @@ func WriteExpr(buf *bytes.Buffer, x ast.Expr) {
 		}
 		buf.WriteByte(')')
 
+	case *ast.TryExpr:
+		WriteExpr(buf, x.X)
+		buf.WriteByte('?')
+
 	case *ast.StarExpr:
 		buf.WriteByte('*')
 		WriteExpr(buf, x.X)

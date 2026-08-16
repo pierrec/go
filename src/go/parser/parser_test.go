@@ -996,3 +996,55 @@ const _ = ` + stringlit + ` ;
 		t.Errorf("found %d BasicLit, want 3", count)
 	}
 }
+
+func TestTryExpr(t *testing.T) {
+	src := `package p
+
+func f() (int, error)
+
+func g() (int, error) {
+	x := f()?
+	return x, nil
+}
+
+func h() error {
+	f()?
+	return nil
+}
+`
+	fset := token.NewFileSet()
+	f, err := ParseFile(fset, "try.go", src, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var try *ast.TryExpr
+	ast.Inspect(f, func(n ast.Node) bool {
+		if t, ok := n.(*ast.TryExpr); ok {
+			try = t
+		}
+		return true
+	})
+	if try == nil {
+		t.Fatal("no TryExpr found")
+	}
+	if _, ok := try.X.(*ast.CallExpr); !ok {
+		t.Fatalf("TryExpr.X = %T, want *ast.CallExpr", try.X)
+	}
+	pos := fset.Position(try.Try)
+	if got := src[pos.Offset]; got != '?' {
+		t.Fatalf("TryExpr.Try at offset %d: got %q", pos.Offset, got)
+	}
+}
+
+func TestTryExprErrors(t *testing.T) {
+	src := `package p
+var x = y?
+`
+	_, err := ParseFile(token.NewFileSet(), "try_err.go", src, 0)
+	if err == nil {
+		t.Fatal("ParseFile succeeded unexpectedly")
+	}
+	if got := err.Error(); !strings.Contains(got, "expected function call before ?") {
+		t.Fatalf("got %q, want error about ? after non-call", got)
+	}
+}

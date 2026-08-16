@@ -167,6 +167,9 @@ func (w walker) node(n Node) {
 		w.node(n.Fun)
 		w.exprList(n.ArgList)
 
+	case *TryExpr:
+		w.node(n.X)
+
 	case *ListExpr:
 		w.exprList(n.ElemList)
 

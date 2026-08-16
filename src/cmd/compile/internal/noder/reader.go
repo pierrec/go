@@ -1857,6 +1857,45 @@ func (r *reader) stmt1(tag codeStmt, out *ir.Nodes) ir.Node {
 		results := r.multiExpr()
 		return ir.NewReturnStmt(pos, results)
 
+	case stmtTryExpr:
+		pos := r.pos()
+		call := r.expr()
+		as, oif, _, _ := r.tryExprStmts(pos, call)
+		return ir.NewBlockStmt(pos, []ir.Node{as, oif})
+
+	case stmtTryAssign:
+		pos := r.pos()
+		names, lhs := r.assignList()
+		call := r.expr()
+		as, oif, vals, _ := r.tryExprStmts(pos, call)
+
+		var n ir.Node
+		if len(lhs) == 1 {
+			a := ir.NewAssignStmt(pos, lhs[0], vals[0])
+			a.Def = r.initDefn(a, names)
+			n = a
+		} else {
+			a := ir.NewAssignListStmt(pos, ir.OAS2, lhs, vals)
+			a.Def = r.initDefn(a, names)
+			n = a
+		}
+		return ir.NewBlockStmt(pos, []ir.Node{as, oif, n})
+
+	case stmtTryReturn:
+		pos := r.pos()
+		call := r.expr()
+		as, oif, vals, _ := r.tryExprStmts(pos, call)
+
+		results := make([]ir.Node, 0, len(vals)+1)
+		results = append(results, vals...)
+		rt := r.curfn.Type().Results()
+		var inits ir.Nodes
+		results = append(results, r.zeroValue(pos, rt[len(rt)-1].Type, &inits))
+		block := []ir.Node{as, oif}
+		block = append(block, inits...)
+		block = append(block, ir.NewReturnStmt(pos, results))
+		return ir.NewBlockStmt(pos, block)
+
 	case stmtSelect:
 		return r.selectStmt(label)
 

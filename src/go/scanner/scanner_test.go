@@ -151,6 +151,7 @@ var tokens = []elt{
 	{token.RBRACE, "}", operator},
 	{token.SEMICOLON, ";", operator},
 	{token.COLON, ":", operator},
+	{token.QUESTION, "?", operator},
 	{token.TILDE, "~", operator},
 
 	// Keywords

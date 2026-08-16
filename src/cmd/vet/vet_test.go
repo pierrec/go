@@ -45,8 +45,10 @@ func vetPath(t testing.TB) string {
 	return testenv.Executable(t)
 }
 
-func vetCmd(t *testing.T, arg, pkg string) *exec.Cmd {
-	cmd := testenv.Command(t, testenv.GoToolPath(t), "vet", "-vettool="+vetPath(t), arg, path.Join("cmd/vet/testdata", pkg))
+func vetCmd(t *testing.T, args []string, pkg string) *exec.Cmd {
+	argv := append([]string{"vet", "-vettool=" + vetPath(t)}, args...)
+	argv = append(argv, path.Join("cmd/vet/testdata", pkg))
+	cmd := testenv.Command(t, testenv.GoToolPath(t), argv...)
 	cmd.Env = os.Environ()
 	return cmd
 }
@@ -72,7 +74,12 @@ func TestVet(t *testing.T) {
 				}
 			}
 
-			cmd := vetCmd(t, "-printfuncs=Warn,Warnf", name)
+			args := []string{"-printfuncs=Warn,Warnf"}
+			if name == "enumswitch" {
+				// opt-in analyzer
+				args = append(args, "-enumswitch.check=true")
+			}
+			cmd := vetCmd(t, args, name)
 
 			// The asmdecl and framepointer tests assume amd64.
 			if name == "asmdecl" || name == "framepointer" {
@@ -168,7 +175,7 @@ func TestTags(t *testing.T) {
 		t.Run(tag, func(t *testing.T) {
 			t.Parallel()
 			t.Logf("-tags=%s", tag)
-			cmd := vetCmd(t, "-tags="+tag, "tagtest")
+			cmd := vetCmd(t, []string{"-tags=" + tag}, "tagtest")
 			output, err := cmd.CombinedOutput()
 
 			want := fmt.Sprintf("file%d.go", wantFile)

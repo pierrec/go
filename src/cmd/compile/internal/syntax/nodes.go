@@ -294,6 +294,14 @@ type (
 		expr
 	}
 
+	// UnionType is like StructType, but exactly one of the fields is
+	// active at any given time; the field types must be distinct.
+	UnionType struct {
+		FieldList []*Field
+		TagList   []*BasicLit // i >= len(TagList) || TagList[i] == nil means no tag for field i
+		expr
+	}
+
 	// Name Type
 	//      Type
 	Field struct {

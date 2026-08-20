@@ -56,6 +56,7 @@ const (
 	TSLICE
 	TARRAY
 	TSTRUCT
+	TUNION
 	TCHAN
 	TMAP
 	TINTER
@@ -166,6 +167,7 @@ type Type struct {
 	// TFORW: *Forward
 	// TFUNC: *Func
 	// TSTRUCT: *Struct
+	// TUNION: *Union
 	// TINTER: *Interface
 	// TFUNCARGS: FuncArgs
 	// TCHANARGS: ChanArgs
@@ -346,6 +348,46 @@ type Struct struct {
 	ParamTuple bool // whether this struct is actually a tuple of signature parameters
 }
 
+// Union contains Type fields specific to union types.
+//
+// The first field is the hidden tag field: a uint8 holding the index
+// of the active member (0 for the zero value). The remaining fields
+// are the union's members.
+type Union struct {
+	fields fields
+}
+
+// NewUnion returns a new union type with the given fields. fields[0]
+// must be the hidden tag field; the rest are the union's members.
+func NewUnion(fields []*Field) *Type {
+	t := newType(TUNION)
+	t.extra = new(Union)
+	t.setUnionFields(fields)
+	return t
+}
+
+// UnionType returns t's extra union-specific fields.
+func (t *Type) UnionType() *Union {
+	t.wantEtype(TUNION)
+	return t.extra.(*Union)
+}
+
+// TagField returns the union's hidden tag field (its first field).
+func (t *Type) TagField() *Field { return t.Fields()[0] }
+
+// Members returns the union's member fields (all fields except the
+// hidden tag field).
+func (t *Type) Members() []*Field { return t.Fields()[1:] }
+
+// setUnionFields sets union type t's fields to fields.
+func (t *Type) setUnionFields(fields []*Field) {
+	if t.widthCalculated() {
+		base.Fatalf("SetFields of %v: width previously calculated", t)
+	}
+	t.wantEtype(TUNION)
+	t.extra.(*Union).fields.Set(fields)
+}
+
 // StructType returns t's extra struct-specific fields.
 func (t *Type) StructType() *Struct {
 	t.wantEtype(TSTRUCT)
@@ -505,6 +547,8 @@ func newType(et Kind) *Type {
 		t.extra = new(Func)
 	case TSTRUCT:
 		t.extra = new(Struct)
+	case TUNION:
+		t.extra = new(Union)
 	case TINTER:
 		t.extra = new(Interface)
 	case TPTR:
@@ -764,6 +808,12 @@ func SubstAny(t *Type, types *[]*Type) *Type {
 		nfs := substFields(t.Fields(), types)
 		t = t.copy()
 		t.setFields(nfs)
+
+	case TUNION:
+		// Make a copy of all fields, including the hidden tag field.
+		nfs := substFields(t.Fields(), types)
+		t = t.copy()
+		t.setUnionFields(nfs)
 	}
 
 	return t
@@ -798,6 +848,9 @@ func (t *Type) copy() *Type {
 		nt.extra = &x
 	case TSTRUCT:
 		x := *t.extra.(*Struct)
+		nt.extra = &x
+	case TUNION:
+		x := *t.extra.(*Union)
 		nt.extra = &x
 	case TINTER:
 		x := *t.extra.(*Interface)
@@ -956,8 +1009,14 @@ func (t *Type) SetAllMethods(fs []*Field) {
 
 // fields returns the fields of struct type t.
 func (t *Type) fields() *fields {
+	switch t.kind {
+	case TSTRUCT:
+		return &t.extra.(*Struct).fields
+	case TUNION:
+		return &t.extra.(*Union).fields
+	}
 	t.wantEtype(TSTRUCT)
-	return &t.extra.(*Struct).fields
+	return nil
 }
 
 // Field returns the i'th field of struct type t.
@@ -977,6 +1036,10 @@ func (t *Type) setFields(fields []*Field) {
 	// t's width has been calculated.
 	if t.widthCalculated() {
 		base.Fatalf("SetFields of %v: width previously calculated", t)
+	}
+	if t.kind == TUNION {
+		t.setUnionFields(fields)
+		return
 	}
 	t.wantEtype(TSTRUCT)
 	t.fields().Set(fields)
@@ -1413,6 +1476,10 @@ func (t *Type) IsStruct() bool {
 	return t.kind == TSTRUCT
 }
 
+func (t *Type) IsUnion() bool {
+	return t.kind == TUNION
+}
+
 func (t *Type) IsInterface() bool {
 	return t.kind == TINTER
 }
@@ -1841,6 +1908,10 @@ func IsReflexive(t *Type) bool {
 			}
 		}
 		return true
+
+	case TUNION:
+		// union values are not comparable
+		return false
 
 	default:
 		base.Fatalf("bad type for map key: %v", t)

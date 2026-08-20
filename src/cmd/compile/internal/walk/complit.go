@@ -513,7 +513,7 @@ func anylit(n ir.Node, var_ ir.Node, init *ir.Nodes) {
 
 	case ir.OSTRUCTLIT, ir.OARRAYLIT:
 		n := n.(*ir.CompLitExpr)
-		if !t.IsStruct() && !t.IsArray() {
+		if !t.IsStruct() && !t.IsUnion() && !t.IsArray() {
 			base.Fatalf("anylit: not struct/array")
 		}
 

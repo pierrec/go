@@ -167,7 +167,7 @@ func calcStructOffset(t *Type, fields []*Field, offset int64) int64 {
 		CalcSize(f.Type)
 		offset = RoundUp(offset, int64(f.Type.align))
 
-		if t.IsStruct() { // param offsets depend on ABI
+		if t.IsStruct() || t.IsUnion() { // param offsets depend on ABI
 			f.Offset = offset
 
 			// If type T contains a field F marked as not-in-heap,
@@ -417,6 +417,11 @@ func CalcSize(t *Type) {
 		}
 		CalcStructSize(t)
 		w = t.width
+
+	case TUNION:
+		CalcStructSize(t)
+		w = t.width
+		t.setAlg(ANOEQ) // union values are not comparable
 
 	// make fake type to check later to
 	// trigger function argument computation.

@@ -105,11 +105,11 @@ func init() {
 		fp32   = buildReg("F0 F1 F2 F3 F4 F5 F6 F7 F8 F9 F10 F11 F12 F13 F14 F15")
 		fp64   = buildReg("F16 F17 F18 F19 F20 F21 F22 F23 F24 F25 F26 F27 F28 F29 F30 F31")
 		v128   = buildReg("V0 V1 V2 V3 V4 V5 V6 V7 V8 V9 V10 V11 V12 V13 V14 V15")
-		gpsp   = gp.union(buildReg("SP"))
-		gpspsb = gpsp.union(buildReg("SB"))
+		gpsp   = gp.unionWith(buildReg("SP"))
+		gpspsb = gpsp.unionWith(buildReg("SB"))
 		// The "registers", which are actually local variables, can get clobbered
 		// if we're switching goroutines, because it unwinds the WebAssembly stack.
-		callerSave = gp.union(fp32).union(fp64).union(v128).union(buildReg("g"))
+		callerSave = gp.unionWith(fp32).unionWith(fp64).unionWith(v128).unionWith(buildReg("g"))
 	)
 
 	// Common regInfo
@@ -315,7 +315,7 @@ func init() {
 		blocks:          nil,
 		regnames:        regNamesWasm,
 		gpregmask:       gp,
-		fpregmask:       fp32.union(fp64),
+		fpregmask:       fp32.unionWith(fp64),
 		simdregmask:     v128,
 		fp32regmask:     fp32,
 		fp64regmask:     fp64,

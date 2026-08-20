@@ -336,6 +336,32 @@ const (
 	//  func (T) m() {}
 	DuplicateFieldAndMethod
 
+	// InvalidUnionType occurs when a union type has fewer than 2 members
+	// or when two members have the same type.
+	//
+	// Example:
+	//  type T union {
+	//  	a int
+	//  	b int
+	//  }
+	InvalidUnionType
+
+	// MissingUnionCases occurs when a type switch on a union value does
+	// not cover all union members and has no default case.
+	//
+	// Example:
+	//  switch v := u.(type) {
+	//  case int:
+	//  }
+	MissingUnionCases
+
+	// InvalidUnionLit occurs when a union literal has more than one
+	// element or an element without a member name.
+	//
+	// Example:
+	//  var u union{ x int; y string } = union{1}
+	InvalidUnionLit
+
 	// DuplicateMethod occurs when two methods on the same receiver type have
 	// the same name.
 	//

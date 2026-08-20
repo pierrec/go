@@ -174,7 +174,7 @@ func appendParamTypes(rts []*types.Type, t *types.Type) []*types.Type {
 			for i := int64(0); i < t.NumElem(); i++ { // 0 gets no registers, plus future-proofing.
 				rts = appendParamTypes(rts, t.Elem())
 			}
-		case types.TSTRUCT:
+		case types.TSTRUCT, types.TUNION:
 			for _, f := range t.Fields() {
 				if f.Type.Size() > 0 { // embedded zero-width types receive no registers
 					rts = appendParamTypes(rts, f.Type)
@@ -218,7 +218,7 @@ func appendParamOffsets(offsets []int64, at int64, t *types.Type) ([]int64, int6
 				at = align(at, te)
 				offsets, at = appendParamOffsets(offsets, at, te)
 			}
-		case types.TSTRUCT:
+		case types.TSTRUCT, types.TUNION:
 			at0 := at
 			for i, f := range t.Fields() {
 				at = at0 + f.Offset // Fields may be over-aligned, see wasm32.
@@ -542,7 +542,7 @@ func (state *assignState) allocateRegs(regs []RegIndex, t *types.Type) []RegInde
 				regs = state.allocateRegs(regs, t.Elem())
 			}
 			return regs
-		case types.TSTRUCT:
+		case types.TSTRUCT, types.TUNION:
 			for _, f := range t.Fields() {
 				regs = state.allocateRegs(regs, f.Type)
 			}

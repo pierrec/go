@@ -55,6 +55,7 @@ const (
 	TypeStruct
 	TypeInterface
 	TypeUnion
+	TypeSum
 	TypeTypeParam
 )
 

@@ -457,6 +457,15 @@ type (
 		Incomplete bool       // true if (source) fields are missing in the Fields list
 	}
 
+	// A UnionType node represents a union type: a value whose fields
+	// all share the same storage, one of which is active at any given
+	// time. The field types must be distinct.
+	UnionType struct {
+		Union      token.Pos  // position of "union" keyword
+		Fields     *FieldList // list of field declarations
+		Incomplete bool       // true if (source) fields are missing in the Fields list
+	}
+
 	// Pointer types are represented via StarExpr nodes.
 
 	// A FuncType node represents a function type.
@@ -516,6 +525,7 @@ func (x *BinaryExpr) Pos() token.Pos     { return x.X.Pos() }
 func (x *KeyValueExpr) Pos() token.Pos   { return x.Key.Pos() }
 func (x *ArrayType) Pos() token.Pos      { return x.Lbrack }
 func (x *StructType) Pos() token.Pos     { return x.Struct }
+func (x *UnionType) Pos() token.Pos      { return x.Union }
 func (x *FuncType) Pos() token.Pos {
 	if x.Func.IsValid() || x.Params == nil { // see issue 3870
 		return x.Func
@@ -558,6 +568,7 @@ func (x *BinaryExpr) End() token.Pos     { return x.Y.End() }
 func (x *KeyValueExpr) End() token.Pos   { return x.Value.End() }
 func (x *ArrayType) End() token.Pos      { return x.Elt.End() }
 func (x *StructType) End() token.Pos     { return x.Fields.End() }
+func (x *UnionType) End() token.Pos      { return x.Fields.End() }
 func (x *FuncType) End() token.Pos {
 	if x.Results != nil {
 		return x.Results.End()
@@ -590,6 +601,7 @@ func (*KeyValueExpr) exprNode()   {}
 
 func (*ArrayType) exprNode()     {}
 func (*StructType) exprNode()    {}
+func (*UnionType) exprNode()     {}
 func (*FuncType) exprNode()      {}
 func (*InterfaceType) exprNode() {}
 func (*MapType) exprNode()       {}

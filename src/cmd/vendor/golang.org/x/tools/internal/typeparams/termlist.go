@@ -84,7 +84,7 @@ func (xl termlist) norm() termlist {
 			if xj == nil || used[j] {
 				continue
 			}
-			if u1, u2 := xi.union(xj); u2 == nil {
+			if u1, u2 := xi.unionWith(xj); u2 == nil {
 				// If we encounter a 𝓤 term, the entire list is 𝓤.
 				// Exit early.
 				// (Note that this is not just an optimization;
@@ -104,7 +104,7 @@ func (xl termlist) norm() termlist {
 }
 
 // union returns the union xl ∪ yl.
-func (xl termlist) union(yl termlist) termlist {
+func (xl termlist) unionWith(yl termlist) termlist {
 	return append(xl, yl...).norm()
 }
 

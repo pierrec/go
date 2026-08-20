@@ -128,9 +128,9 @@ func TestTermlistUnion(t *testing.T) {
 	} {
 		xl := maketl(test.xl)
 		yl := maketl(test.yl)
-		got := xl.union(yl).String()
+		got := xl.unionWith(yl).String()
 		if got != test.want {
-			t.Errorf("(%v).union(%v) = %v; want %v", test.xl, test.yl, got, test.want)
+			t.Errorf("(%v).unionWith(%v) = %v; want %v", test.xl, test.yl, got, test.want)
 		}
 	}
 }

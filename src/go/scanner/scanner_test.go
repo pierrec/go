@@ -182,6 +182,7 @@ var tokens = []elt{
 	{token.STRUCT, "struct", keyword},
 	{token.SWITCH, "switch", keyword},
 	{token.TYPE, "type", keyword},
+	{token.UNION, "union", keyword},
 	{token.VAR, "var", keyword},
 }
 

@@ -618,8 +618,8 @@ func (s statDepSet) difference(b statDepSet) statDepSet {
 	return c
 }
 
-// union returns the union of the two sets as a new set.
-func (s statDepSet) union(b statDepSet) statDepSet {
+// setUnion returns the union of the two sets as a new set.
+func (s statDepSet) setUnion(b statDepSet) statDepSet {
 	var c statDepSet
 	for i := range s {
 		c[i] = s[i] | b[i]
@@ -918,7 +918,7 @@ func (a *statAggregate) ensure(deps *statDepSet) {
 			a.schedStats.compute()
 		}
 	}
-	a.ensured = a.ensured.union(missing)
+	a.ensured = a.ensured.setUnion(missing)
 }
 
 // metricKind is a runtime copy of runtime/metrics.ValueKind and

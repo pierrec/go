@@ -12,6 +12,7 @@ import (
 	"go/token"
 	. "internal/types/errors"
 	"slices"
+	"strings"
 )
 
 // decl may be nil
@@ -350,6 +351,48 @@ L:
 		}
 	}
 
+	assert(T != nil)
+	return T
+}
+
+// unionCaseTypes checks the case types of a type switch on a union
+// value. Each case type must be a member of the union; it returns the
+// type of the case variable, or the union type if the clause doesn't
+// list exactly one type.
+func (check *Checker) sumCaseTypes(clause *ast.CaseClause, u *Sum, cases []ast.Expr, covered map[*Var]bool) Type {
+	var T Type
+	for _, e := range cases {
+		tt := check.varType(e)
+		if !isValid(tt) {
+			continue
+		}
+		var fld *Var
+		for _, f := range u.fields {
+			if Identical(f.typ, tt) {
+				fld = f
+				break
+			}
+		}
+		if fld == nil {
+			check.errorf(e, InvalidTypeSwitch, "cannot use %s in type switch on %s: not a union member", tt, u)
+			continue
+		}
+		if covered[fld] {
+			err := check.newError(DuplicateCase)
+			err.addf(e, "duplicate case %s in type switch", TypeString(tt, check.qualifier))
+			err.report()
+			continue
+		}
+		covered[fld] = true
+		T = fld.typ
+	}
+
+	// spec: "In clauses with a case listing exactly one type, the variable
+	// has that type; otherwise, the variable has the type of the expression
+	// in the TypeSwitchGuard."
+	if len(cases) != 1 || T == nil {
+		T = u
+	}
 	assert(T != nil)
 	return T
 }
@@ -730,16 +773,24 @@ func (check *Checker) stmt(ctxt stmtContext, s ast.Stmt) {
 		}
 
 		var sx *operand // switch expression against which cases are compared against; nil if invalid
+		var su *Sum     // switch expression is a union value; nil otherwise
 		{
 			var x operand
 			check.expr(nil, nil, &x, expr.X)
 			if x.isValid() {
-				if isTypeParam(x.typ()) {
+				switch {
+				case isTypeParam(x.typ()):
 					check.errorf(&x, InvalidTypeSwitch, "cannot use type switch on type parameter value %s", &x)
-				} else if IsInterface(x.typ()) {
+				case IsInterface(x.typ()):
 					sx = &x
-				} else {
-					check.errorf(&x, InvalidTypeSwitch, "%s is not an interface", &x)
+				default:
+					// Unions may be switched on; the cases are the union's members.
+					if u, ok := x.typ().Underlying().(*Sum); ok {
+						sx = &x
+						su = u
+					} else {
+						check.errorf(&x, InvalidTypeSwitch, "%s is not an interface", &x)
+					}
 				}
 			}
 		}
@@ -748,6 +799,8 @@ func (check *Checker) stmt(ctxt stmtContext, s ast.Stmt) {
 
 		var lhsVars []*Var              // list of implicitly declared lhs variables
 		seen := make(map[Type]ast.Expr) // map of seen types to positions
+		covered := make(map[*Var]bool)  // map of covered union members
+		hasDefault := false
 		for _, s := range s.Body.List {
 			clause, _ := s.(*ast.CaseClause)
 			if clause == nil {
@@ -755,7 +808,15 @@ func (check *Checker) stmt(ctxt stmtContext, s ast.Stmt) {
 				continue
 			}
 			// Check each type in this type switch case.
-			T := check.caseTypes(sx, clause.List, seen)
+			var T Type
+			if su != nil {
+				if len(clause.List) == 0 {
+					hasDefault = true
+				}
+				T = check.sumCaseTypes(clause, su, clause.List, covered)
+			} else {
+				T = check.caseTypes(sx, clause.List, seen)
+			}
 			check.openScope(clause, "case")
 			// If lhs exists, declare a corresponding variable in the case-local scope.
 			if lhs != nil {
@@ -769,6 +830,21 @@ func (check *Checker) stmt(ctxt stmtContext, s ast.Stmt) {
 			}
 			check.stmtList(inner, clause.Body)
 			check.closeScope()
+		}
+
+		// spec: "A type switch on a union value must be exhaustive: every
+		// union member must appear in a case, or a default case must be
+		// present."
+		if su != nil && !hasDefault {
+			var missing []string
+			for _, f := range su.fields {
+				if !covered[f] {
+					missing = append(missing, f.name)
+				}
+			}
+			if len(missing) > 0 {
+				check.errorf(s, MissingUnionCases, "switch must be exhaustive: missing case for %s", strings.Join(missing, ", "))
+			}
 		}
 
 		// If lhs exists, we must have at least one lhs variable that was used.

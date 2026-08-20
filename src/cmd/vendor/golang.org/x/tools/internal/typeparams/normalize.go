@@ -88,8 +88,8 @@ func InterfaceTermSet(iface *types.Interface) ([]*types.Term, error) {
 //
 // See the documentation of StructuralTerms for more information on
 // normalization.
-func UnionTermSet(union *types.Union) ([]*types.Term, error) {
-	return computeTermSet(union)
+func UnionTermSet(u *types.Union) ([]*types.Term, error) {
+	return computeTermSet(u)
 }
 
 func computeTermSet(typ types.Type) ([]*types.Term, error) {
@@ -192,7 +192,7 @@ func computeTermSetInternal(t types.Type, seen map[types.Type]*termSet, depth in
 				}
 				terms = termlist{{t.Tilde(), t.Type()}}
 			}
-			tset.terms = tset.terms.union(terms)
+			tset.terms = tset.terms.unionWith(terms)
 			if len(tset.terms) > maxTermCount {
 				return nil, fmt.Errorf("exceeded max term count %d", maxTermCount)
 			}

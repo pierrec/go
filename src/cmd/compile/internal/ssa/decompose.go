@@ -248,7 +248,7 @@ func decomposeUser(f *Func) {
 	for _, name := range f.Names {
 		t := name.Type
 		switch {
-		case isStructNotSIMD(t):
+		case isStructNotSIMD(t) || t.IsUnion():
 			newNames = decomposeUserStructInto(f, f.localSlotAddr(name), newNames)
 		case t.IsArray():
 			newNames = decomposeUserArrayInto(f, f.localSlotAddr(name), newNames)

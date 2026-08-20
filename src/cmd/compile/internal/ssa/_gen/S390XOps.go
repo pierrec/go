@@ -118,16 +118,16 @@ func init() {
 
 		// R10 is reserved by the assembler.
 		gp   = buildReg("R0 R1 R2 R3 R4 R5 R6 R7 R8 R9 R11 R12 R14")
-		gpg  = gp.union(buildReg("g"))
-		gpsp = gp.union(sp)
+		gpg  = gp.unionWith(buildReg("g"))
+		gpsp = gp.unionWith(sp)
 
 		// R0 is considered to contain the value 0 in address calculations.
 		ptr     = gp.minus(r0)
-		ptrsp   = ptr.union(sp)
-		ptrspsb = ptrsp.union(sb)
+		ptrsp   = ptr.unionWith(sp)
+		ptrspsb = ptrsp.unionWith(sb)
 
 		fp         = buildReg("F0 F1 F2 F3 F4 F5 F6 F7 F8 F9 F10 F11 F12 F13 F14 F15")
-		callerSave = gp.union(fp).union(buildReg("g")) // runtime.setg (and anything calling it) may clobber g
+		callerSave = gp.unionWith(fp).unionWith(buildReg("g")) // runtime.setg (and anything calling it) may clobber g
 		r1         = buildReg("R1")
 		r2         = buildReg("R2")
 		r3         = buildReg("R3")
@@ -152,8 +152,8 @@ func init() {
 		// so we need to exclude it from that operand.
 		sh21 = regInfo{inputs: []regMask{gp, ptr}, outputs: gponly}
 
-		addr    = regInfo{inputs: []regMask{sp.union(sb)}, outputs: gponly}
-		addridx = regInfo{inputs: []regMask{sp.union(sb), ptrsp}, outputs: gponly}
+		addr    = regInfo{inputs: []regMask{sp.unionWith(sb)}, outputs: gponly}
+		addridx = regInfo{inputs: []regMask{sp.unionWith(sb), ptrsp}, outputs: gponly}
 
 		gp2flags       = regInfo{inputs: []regMask{gpsp, gpsp}}
 		gp1flags       = regInfo{inputs: []regMask{gpsp}}
@@ -518,7 +518,7 @@ func init() {
 		// but clobbers R14 (LR) because it's a call,
 		// and also clobbers R1 as the PLT stub does.
 		// Returns a pointer to a write barrier buffer in R9.
-		{name: "LoweredWB", argLength: 1, reg: regInfo{clobbers: callerSave.minus(gpg).union(buildReg("R14")).union(r1), outputs: []regMask{r9}}, clobberFlags: true, aux: "Int64"},
+		{name: "LoweredWB", argLength: 1, reg: regInfo{clobbers: callerSave.minus(gpg).unionWith(buildReg("R14")).unionWith(r1), outputs: []regMask{r9}}, clobberFlags: true, aux: "Int64"},
 
 		// LoweredPanicBoundsRR takes x and y, two values that caused a bounds check to fail.
 		// the RC and CR versions are used when one of the arguments is a constant. CC is used

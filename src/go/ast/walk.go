@@ -144,6 +144,9 @@ func Walk(v Visitor, node Node) {
 	case *StructType:
 		Walk(v, n.Fields)
 
+	case *UnionType:
+		Walk(v, n.Fields)
+
 	case *FuncType:
 		if n.TypeParams != nil {
 			Walk(v, n.TypeParams)

@@ -122,6 +122,7 @@ const (
 	STRUCT
 	SWITCH
 	TYPE
+	UNION
 	VAR
 	keyword_end
 
@@ -228,6 +229,7 @@ var tokens = [...]string{
 	STRUCT: "struct",
 	SWITCH: "switch",
 	TYPE:   "type",
+	UNION:  "union",
 	VAR:    "var",
 
 	TILDE: "~",

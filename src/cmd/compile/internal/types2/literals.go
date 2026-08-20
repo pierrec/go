@@ -166,6 +166,43 @@ func (check *Checker) compositeLit(U Type, x *operand, e *syntax.CompositeLit, h
 	}
 
 	switch u, _ := commonUnder(base, nil); utyp := u.(type) {
+	case *Sum:
+		if len(e.ElemList) == 0 {
+			break // zero value: the first member's zero value
+		}
+		if len(e.ElemList) > 1 {
+			check.error(e.ElemList[1], InvalidUnionLit, "union literal must set exactly one member")
+		}
+		elem := e.ElemList[0]
+		kv, ok := elem.(*syntax.KeyValueExpr)
+		if !ok {
+			check.genericExpr(nil, x, elem, nil)
+			check.error(elem, InvalidUnionLit, "union literal must name its member")
+			break
+		}
+		key, _ := kv.Key.(*syntax.Name)
+		if key == nil {
+			check.genericExpr(nil, x, kv.Value, nil)
+			check.errorf(kv, InvalidLitField, "invalid member name %s in union literal", kv.Key)
+			break
+		}
+		var fld *Var
+		for _, f := range utyp.fields {
+			if f.name == key.Value {
+				fld = f
+				break
+			}
+		}
+		if fld == nil {
+			check.genericExpr(nil, x, kv.Value, nil)
+			check.errorf(kv.Key, MissingLitField, "unknown member %s in union literal", key.Value)
+			break
+		}
+		etyp := fld.typ
+		check.genericExpr(etyp, x, kv.Value, nil)
+		check.recordUse(key, fld)
+		check.assignment(x, etyp, "union literal")
+
 	case *Struct:
 		if len(e.ElemList) == 0 {
 			break

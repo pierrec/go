@@ -183,6 +183,11 @@ func comparableType(T Type, dynamic bool, seen map[Type]bool) *typeError {
 			}
 		}
 
+	case *Sum:
+		// The active member of a union is not statically known, so
+		// union values cannot be compared.
+		return typeErrorf("union values cannot be compared")
+
 	case *Array:
 		if comparableType(t.elem, dynamic, seen) != nil {
 			return typeErrorf("%s cannot be compared", T)
@@ -296,6 +301,26 @@ func (c *comparer) identical(x, y Type, p *ifacePair) bool {
 					g := y.fields[i]
 					if f.embedded != g.embedded ||
 						!c.ignoreTags && x.Tag(i) != y.Tag(i) ||
+						!f.sameId(g.pkg, g.name, false) ||
+						!c.identical(f.typ, g.typ, p) {
+						return false
+					}
+				}
+				return true
+			}
+		}
+
+	case *Sum:
+		// Two union types are identical if they have the same sequence of
+		// fields, and if corresponding fields have the same names, and
+		// identical types. Two embedded fields are considered to have the
+		// same name. Lower-case field names from different packages are
+		// always different.
+		if y, ok := y.(*Sum); ok {
+			if x.Len() == y.Len() {
+				for i, f := range x.fields {
+					g := y.fields[i]
+					if f.embedded != g.embedded ||
 						!f.sameId(g.pkg, g.name, false) ||
 						!c.identical(f.typ, g.typ, p) {
 						return false

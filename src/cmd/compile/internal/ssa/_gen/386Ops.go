@@ -78,9 +78,9 @@ func init() {
 		bx         = buildReg("BX")
 		gp         = buildReg("AX CX DX BX BP SI DI")
 		fp         = buildReg("X0 X1 X2 X3 X4 X5 X6 X7")
-		gpsp       = gp.union(buildReg("SP"))
-		gpspsb     = gpsp.union(buildReg("SB"))
-		callerSave = gp.union(fp)
+		gpsp       = gp.unionWith(buildReg("SP"))
+		gpspsb     = gpsp.unionWith(buildReg("SB"))
+		callerSave = gp.unionWith(fp)
 	)
 	// Common slices of register masks
 	var (
@@ -542,8 +542,8 @@ func init() {
 		{name: "LoweredPanicBoundsCC", argLength: 1, aux: "PanicBoundsCC", reg: regInfo{}, typ: "Mem", call: true},                     // arg0=mem, returns memory.
 
 		// Same as above, but the x value is 64 bits.
-		{name: "LoweredPanicExtendRR", argLength: 4, aux: "Int64", reg: regInfo{inputs: []regMask{ax.union(cx).union(dx).union(bx), ax.union(cx).union(dx).union(bx), gp}}, typ: "Mem", call: true},    // arg0=x_hi, arg1=x_lo, arg2=y, arg3=mem, returns memory.
-		{name: "LoweredPanicExtendRC", argLength: 3, aux: "PanicBoundsC", reg: regInfo{inputs: []regMask{ax.union(cx).union(dx).union(bx), ax.union(cx).union(dx).union(bx)}}, typ: "Mem", call: true}, // arg0=x_hi, arg1=x_lo, arg2=mem, returns memory.
+		{name: "LoweredPanicExtendRR", argLength: 4, aux: "Int64", reg: regInfo{inputs: []regMask{ax.unionWith(cx).unionWith(dx).unionWith(bx), ax.unionWith(cx).unionWith(dx).unionWith(bx), gp}}, typ: "Mem", call: true},    // arg0=x_hi, arg1=x_lo, arg2=y, arg3=mem, returns memory.
+		{name: "LoweredPanicExtendRC", argLength: 3, aux: "PanicBoundsC", reg: regInfo{inputs: []regMask{ax.unionWith(cx).unionWith(dx).unionWith(bx), ax.unionWith(cx).unionWith(dx).unionWith(bx)}}, typ: "Mem", call: true}, // arg0=x_hi, arg1=x_lo, arg2=mem, returns memory.
 
 		// Constant flag values. For any comparison, there are 5 possible
 		// outcomes: the three from the signed total order (<,==,>) and the

@@ -130,7 +130,7 @@ func (r regMask) addReg(i uint) regMask {
 	return regMask{r.v1, r.v2 | 1<<(i-64)}
 }
 
-func (r regMask) union(s regMask) regMask {
+func (r regMask) unionWith(s regMask) regMask {
 	return regMask{r.v1 | s.v1, r.v2 | s.v2}
 }
 

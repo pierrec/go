@@ -258,6 +258,8 @@ func compositeKind(typ Type) string {
 		return "slice"
 	case *Struct:
 		return "struct"
+	case *Sum:
+		return "union"
 	case *Pointer:
 		return "pointer"
 	case *Signature:

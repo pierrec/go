@@ -398,7 +398,7 @@ func (x *expandState) decomposeAsNecessary(pos src.XPos, b *Block, a, m0 *Value,
 		}
 		return mem
 
-	case types.TSTRUCT:
+	case types.TSTRUCT, types.TUNION:
 		if at.IsSIMD() {
 			break // XXX
 		}
@@ -549,7 +549,7 @@ func (x *expandState) rewriteSelectOrArg(pos src.XPos, b *Block, container, a, m
 		x.commonSelectors[sk] = a
 		return a
 
-	case types.TSTRUCT:
+	case types.TSTRUCT, types.TUNION:
 		// Assume ssagen/ssa.go (in buildssa) spills large aggregates so they won't appear here.
 		if at.IsSIMD() {
 			break // XXX
@@ -718,7 +718,7 @@ func (x *expandState) rewriteWideSelectToStores(pos src.XPos, b *Block, containe
 		}
 		return m0
 
-	case types.TSTRUCT:
+	case types.TSTRUCT, types.TUNION:
 		// Assume ssagen/ssa.go (in buildssa) spills large aggregates so they won't appear here.
 		if at.IsSIMD() {
 			break // XXX

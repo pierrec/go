@@ -194,6 +194,14 @@ func (w walker) node(n Node) {
 			}
 		}
 
+	case *UnionType:
+		w.fieldList(n.FieldList)
+		for _, t := range n.TagList {
+			if t != nil {
+				w.node(t)
+			}
+		}
+
 	case *Field:
 		if n.Name != nil {
 			w.node(n.Name)

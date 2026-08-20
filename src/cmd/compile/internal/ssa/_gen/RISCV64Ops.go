@@ -81,20 +81,20 @@ func init() {
 		// ZERO, GP, TP and TMP are not in any gp mask.
 		case riscv64REG_ZERO, riscv64REG_GP, riscv64REG_TP, riscv64REG_TMP:
 		case riscv64REG_G:
-			gpgMask = gpgMask.union(mask)
-			gpspsbgMask = gpspsbgMask.union(mask)
+			gpgMask = gpgMask.unionWith(mask)
+			gpspsbgMask = gpspsbgMask.unionWith(mask)
 		case riscv64REG_SP:
-			gpspMask = gpspMask.union(mask)
-			gpspsbMask = gpspsbMask.union(mask)
-			gpspsbgMask = gpspsbgMask.union(mask)
+			gpspMask = gpspMask.unionWith(mask)
+			gpspsbMask = gpspsbMask.unionWith(mask)
+			gpspsbgMask = gpspsbgMask.unionWith(mask)
 		default:
-			gpMask = gpMask.union(mask)
-			gpgMask = gpgMask.union(mask)
-			gpspMask = gpspMask.union(mask)
-			gpspsbMask = gpspsbMask.union(mask)
-			gpspsbgMask = gpspsbgMask.union(mask)
+			gpMask = gpMask.unionWith(mask)
+			gpgMask = gpgMask.unionWith(mask)
+			gpspMask = gpspMask.unionWith(mask)
+			gpspsbMask = gpspsbMask.unionWith(mask)
+			gpspsbgMask = gpspsbgMask.unionWith(mask)
 			if r >= 5 && r < 5+16 {
-				first16Mask = first16Mask.union(mask)
+				first16Mask = first16Mask.unionWith(mask)
 			}
 		}
 	}
@@ -102,13 +102,13 @@ func init() {
 	// Floating point registers.
 	for r := 32; r <= 63; r++ {
 		mask := addreg(r, "")
-		fpMask = fpMask.union(mask)
+		fpMask = fpMask.unionWith(mask)
 	}
 
 	// Pseudo-register: SB
 	mask := addreg(-1, "SB")
-	gpspsbMask = gpspsbMask.union(mask)
-	gpspsbgMask = gpspsbgMask.union(mask)
+	gpspsbMask = gpspsbMask.unionWith(mask)
+	gpspsbgMask = gpspsbgMask.unionWith(mask)
 
 	if len(regNamesRISCV64) > 64 {
 		// regMask is only 64 bits.
@@ -116,8 +116,8 @@ func init() {
 	}
 
 	regCtxt := regNamed["X26"]
-	callerSave := gpMask.union(fpMask).union(regNamed["g"])
-	r5toR6 := regNamed["X5"].union(regNamed["X6"])
+	callerSave := gpMask.unionWith(fpMask).unionWith(regNamed["g"])
+	r5toR6 := regNamed["X5"].unionWith(regNamed["X6"])
 	regX5 := regNamed["X5"]
 
 	var (
@@ -445,7 +445,7 @@ func init() {
 		// but clobbers RA (LR) because it's a call
 		// and T6 (REG_TMP).
 		// Returns a pointer to a write barrier buffer in X24.
-		{name: "LoweredWB", argLength: 1, reg: regInfo{clobbers: callerSave.minus(gpMask.union(regNamed["g"])).union(regNamed["X1"]), outputs: []regMask{regNamed["X24"]}}, clobberFlags: true, aux: "Int64"},
+		{name: "LoweredWB", argLength: 1, reg: regInfo{clobbers: callerSave.minus(gpMask.unionWith(regNamed["g"])).unionWith(regNamed["X1"]), outputs: []regMask{regNamed["X24"]}}, clobberFlags: true, aux: "Int64"},
 
 		// Do data barrier. arg0=memorys
 		{name: "LoweredPubBarrier", argLength: 1, asm: "FENCE", hasSideEffects: true},

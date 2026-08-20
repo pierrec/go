@@ -50,7 +50,7 @@ func (check *Checker) isTerminating(s syntax.Stmt, label string) bool {
 		}
 
 	case *syntax.SwitchStmt:
-		return check.isTerminatingSwitch(s.Body, label)
+		return check.isTerminatingSwitch(s, s.Body, label)
 
 	case *syntax.SelectStmt:
 		for _, cc := range s.Body {
@@ -85,7 +85,7 @@ func (check *Checker) isTerminatingList(list []syntax.Stmt, label string) bool {
 	return false // all statements are empty
 }
 
-func (check *Checker) isTerminatingSwitch(body []*syntax.CaseClause, label string) bool {
+func (check *Checker) isTerminatingSwitch(s syntax.Stmt, body []*syntax.CaseClause, label string) bool {
 	hasDefault := false
 	for _, cc := range body {
 		if cc.Cases == nil {
@@ -95,7 +95,47 @@ func (check *Checker) isTerminatingSwitch(body []*syntax.CaseClause, label strin
 			return false
 		}
 	}
+	if !hasDefault {
+		// An exhaustive type switch on a union value covers all
+		// possible values: it acts as if it had a default case.
+		if sw, _ := s.(*syntax.SwitchStmt); sw != nil && check.unionSwitchIsExhaustive(sw) {
+			hasDefault = true
+		}
+	}
 	return hasDefault
+}
+
+// unionSwitchIsExhaustive reports whether the type switch sw covers
+// every member of the union type of its operand.
+func (check *Checker) unionSwitchIsExhaustive(sw *syntax.SwitchStmt) bool {
+	guard, _ := sw.Tag.(*syntax.TypeSwitchGuard)
+	if guard == nil {
+		return false
+	}
+	t := check.TypeOf(guard.X)
+	if t == nil {
+		return false
+	}
+	sum, ok := t.Underlying().(*Sum)
+	if !ok {
+		return false
+	}
+	covered := make(map[*Var]bool)
+	for _, cc := range sw.Body {
+		cases := syntax.UnpackListExpr(cc.Cases)
+		if len(cases) == 0 {
+			return false
+		}
+		for _, e := range cases {
+			ct := check.TypeOf(e)
+			for _, f := range sum.fields {
+				if ct != nil && Identical(f.typ, ct) {
+					covered[f] = true
+				}
+			}
+		}
+	}
+	return len(covered) == len(sum.fields)
 }
 
 // TODO(gri) For nested breakable statements, the current implementation of hasBreak

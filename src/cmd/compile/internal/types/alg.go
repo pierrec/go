@@ -81,7 +81,7 @@ func IncomparableField(t *Type) *Field {
 // IsPaddedField reports whether the i'th field of struct type t is followed
 // by padding.
 func IsPaddedField(t *Type, i int) bool {
-	if !t.IsStruct() {
+	if !t.IsStruct() && !t.IsUnion() {
 		base.Fatalf("IsPaddedField called non-struct %v", t)
 	}
 	end := t.width

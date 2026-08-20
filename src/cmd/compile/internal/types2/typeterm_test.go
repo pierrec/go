@@ -119,8 +119,8 @@ func TestTermUnion(t *testing.T) {
 		y := testTerm(args[1])
 		want1 := testTerm(args[2])
 		want2 := testTerm(args[3])
-		if got1, got2 := x.union(y); !got1.equal(want1) || !got2.equal(want2) {
-			t.Errorf("%v.union(%v) = %v, %v; want %v, %v", x, y, got1, got2, want1, want2)
+		if got1, got2 := x.unionWith(y); !got1.equal(want1) || !got2.equal(want2) {
+			t.Errorf("%v.unionWith(%v) = %v, %v; want %v, %v", x, y, got1, got2, want1, want2)
 		}
 	}
 }

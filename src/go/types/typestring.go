@@ -145,6 +145,20 @@ func (w *typeWriter) typ(typ Type) {
 		w.string("[]")
 		w.typ(t.elem)
 
+	case *Sum:
+		w.string("union{")
+		for i, f := range t.fields {
+			if i > 0 {
+				w.byte(';')
+			}
+			if !f.embedded {
+				w.string(f.name)
+				w.byte(' ')
+			}
+			w.typ(f.typ)
+		}
+		w.byte('}')
+
 	case *Struct:
 		w.string("struct{")
 		for i, f := range t.fields {

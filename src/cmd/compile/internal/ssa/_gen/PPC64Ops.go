@@ -135,30 +135,30 @@ func init() {
 		callptr = buildReg("R12")
 		// tls = buildReg("R13")
 		gp01        = regInfo{inputs: nil, outputs: []regMask{gp}}
-		gp11        = regInfo{inputs: []regMask{gp.union(sp).union(sb)}, outputs: []regMask{gp}}
+		gp11        = regInfo{inputs: []regMask{gp.unionWith(sp).unionWith(sb)}, outputs: []regMask{gp}}
 		xergp       = regInfo{inputs: []regMask{xer}, outputs: []regMask{gp}, clobbers: xer}
-		gp11cxer    = regInfo{inputs: []regMask{gp.union(sp).union(sb)}, outputs: []regMask{gp}, clobbers: xer}
-		gp11xer     = regInfo{inputs: []regMask{gp.union(sp).union(sb)}, outputs: []regMask{gp, xer}}
-		gp1xer1xer  = regInfo{inputs: []regMask{gp.union(sp).union(sb), xer}, outputs: []regMask{gp, xer}, clobbers: xer}
-		gp21        = regInfo{inputs: []regMask{gp.union(sp).union(sb), gp.union(sp).union(sb)}, outputs: []regMask{gp}}
-		gp21a0      = regInfo{inputs: []regMask{gp, gp.union(sp).union(sb)}, outputs: []regMask{gp}}
-		gp21cxer    = regInfo{inputs: []regMask{gp.union(sp).union(sb), gp.union(sp).union(sb)}, outputs: []regMask{gp}, clobbers: xer}
-		gp21xer     = regInfo{inputs: []regMask{gp.union(sp).union(sb), gp.union(sp).union(sb)}, outputs: []regMask{gp, xer}, clobbers: xer}
-		gp2xer1xer  = regInfo{inputs: []regMask{gp.union(sp).union(sb), gp.union(sp).union(sb), xer}, outputs: []regMask{gp, xer}, clobbers: xer}
-		gp31        = regInfo{inputs: []regMask{gp.union(sp).union(sb), gp.union(sp).union(sb), gp.union(sp).union(sb)}, outputs: []regMask{gp}}
-		gp1cr       = regInfo{inputs: []regMask{gp.union(sp).union(sb)}}
-		gp2cr       = regInfo{inputs: []regMask{gp.union(sp).union(sb), gp.union(sp).union(sb)}}
+		gp11cxer    = regInfo{inputs: []regMask{gp.unionWith(sp).unionWith(sb)}, outputs: []regMask{gp}, clobbers: xer}
+		gp11xer     = regInfo{inputs: []regMask{gp.unionWith(sp).unionWith(sb)}, outputs: []regMask{gp, xer}}
+		gp1xer1xer  = regInfo{inputs: []regMask{gp.unionWith(sp).unionWith(sb), xer}, outputs: []regMask{gp, xer}, clobbers: xer}
+		gp21        = regInfo{inputs: []regMask{gp.unionWith(sp).unionWith(sb), gp.unionWith(sp).unionWith(sb)}, outputs: []regMask{gp}}
+		gp21a0      = regInfo{inputs: []regMask{gp, gp.unionWith(sp).unionWith(sb)}, outputs: []regMask{gp}}
+		gp21cxer    = regInfo{inputs: []regMask{gp.unionWith(sp).unionWith(sb), gp.unionWith(sp).unionWith(sb)}, outputs: []regMask{gp}, clobbers: xer}
+		gp21xer     = regInfo{inputs: []regMask{gp.unionWith(sp).unionWith(sb), gp.unionWith(sp).unionWith(sb)}, outputs: []regMask{gp, xer}, clobbers: xer}
+		gp2xer1xer  = regInfo{inputs: []regMask{gp.unionWith(sp).unionWith(sb), gp.unionWith(sp).unionWith(sb), xer}, outputs: []regMask{gp, xer}, clobbers: xer}
+		gp31        = regInfo{inputs: []regMask{gp.unionWith(sp).unionWith(sb), gp.unionWith(sp).unionWith(sb), gp.unionWith(sp).unionWith(sb)}, outputs: []regMask{gp}}
+		gp1cr       = regInfo{inputs: []regMask{gp.unionWith(sp).unionWith(sb)}}
+		gp2cr       = regInfo{inputs: []regMask{gp.unionWith(sp).unionWith(sb), gp.unionWith(sp).unionWith(sb)}}
 		crgp        = regInfo{inputs: nil, outputs: []regMask{gp}}
 		crgp11      = regInfo{inputs: []regMask{gp}, outputs: []regMask{gp}}
 		crgp21      = regInfo{inputs: []regMask{gp, gp}, outputs: []regMask{gp}}
-		gpload      = regInfo{inputs: []regMask{gp.union(sp).union(sb)}, outputs: []regMask{gp}}
-		gploadidx   = regInfo{inputs: []regMask{gp.union(sp).union(sb), gp}, outputs: []regMask{gp}}
-		prefreg     = regInfo{inputs: []regMask{gp.union(sp).union(sb)}}
-		gpstore     = regInfo{inputs: []regMask{gp.union(sp).union(sb), gp.union(sp).union(sb)}}
-		gpstoreidx  = regInfo{inputs: []regMask{gp.union(sp).union(sb), gp.union(sp).union(sb), gp.union(sp).union(sb)}}
-		gpstorezero = regInfo{inputs: []regMask{gp.union(sp).union(sb)}} // ppc64.REGZERO is reserved zero value
-		gpxchg      = regInfo{inputs: []regMask{gp.union(sp).union(sb), gp}, outputs: []regMask{gp}}
-		gpcas       = regInfo{inputs: []regMask{gp.union(sp).union(sb), gp, gp}, outputs: []regMask{gp}}
+		gpload      = regInfo{inputs: []regMask{gp.unionWith(sp).unionWith(sb)}, outputs: []regMask{gp}}
+		gploadidx   = regInfo{inputs: []regMask{gp.unionWith(sp).unionWith(sb), gp}, outputs: []regMask{gp}}
+		prefreg     = regInfo{inputs: []regMask{gp.unionWith(sp).unionWith(sb)}}
+		gpstore     = regInfo{inputs: []regMask{gp.unionWith(sp).unionWith(sb), gp.unionWith(sp).unionWith(sb)}}
+		gpstoreidx  = regInfo{inputs: []regMask{gp.unionWith(sp).unionWith(sb), gp.unionWith(sp).unionWith(sb), gp.unionWith(sp).unionWith(sb)}}
+		gpstorezero = regInfo{inputs: []regMask{gp.unionWith(sp).unionWith(sb)}} // ppc64.REGZERO is reserved zero value
+		gpxchg      = regInfo{inputs: []regMask{gp.unionWith(sp).unionWith(sb), gp}, outputs: []regMask{gp}}
+		gpcas       = regInfo{inputs: []regMask{gp.unionWith(sp).unionWith(sb), gp, gp}, outputs: []regMask{gp}}
 		fp01        = regInfo{inputs: nil, outputs: []regMask{fp}}
 		fp11        = regInfo{inputs: []regMask{fp}, outputs: []regMask{fp}}
 		fpgp        = regInfo{inputs: []regMask{fp}, outputs: []regMask{gp}}
@@ -166,11 +166,11 @@ func init() {
 		fp21        = regInfo{inputs: []regMask{fp, fp}, outputs: []regMask{fp}}
 		fp31        = regInfo{inputs: []regMask{fp, fp, fp}, outputs: []regMask{fp}}
 		fp2cr       = regInfo{inputs: []regMask{fp, fp}}
-		fpload      = regInfo{inputs: []regMask{gp.union(sp).union(sb)}, outputs: []regMask{fp}}
-		fploadidx   = regInfo{inputs: []regMask{gp.union(sp).union(sb), gp.union(sp).union(sb)}, outputs: []regMask{fp}}
-		fpstore     = regInfo{inputs: []regMask{gp.union(sp).union(sb), fp}}
-		fpstoreidx  = regInfo{inputs: []regMask{gp.union(sp).union(sb), gp.union(sp).union(sb), fp}}
-		callerSave  = regMask(gp.union(fp).union(gr).union(xer))
+		fpload      = regInfo{inputs: []regMask{gp.unionWith(sp).unionWith(sb)}, outputs: []regMask{fp}}
+		fploadidx   = regInfo{inputs: []regMask{gp.unionWith(sp).unionWith(sb), gp.unionWith(sp).unionWith(sb)}, outputs: []regMask{fp}}
+		fpstore     = regInfo{inputs: []regMask{gp.unionWith(sp).unionWith(sb), fp}}
+		fpstoreidx  = regInfo{inputs: []regMask{gp.unionWith(sp).unionWith(sb), gp.unionWith(sp).unionWith(sb), fp}}
+		callerSave  = regMask(gp.unionWith(fp).unionWith(gr).unionWith(xer))
 		first7      = buildReg("R3 R4 R5 R6 R7 R8 R9")
 	)
 	ops := []opData{
@@ -322,10 +322,10 @@ func init() {
 		{name: "FNABS", argLength: 1, reg: fp11, asm: "FNABS", earlyOk: true},                              // -abs(arg0), float64
 		{name: "FCPSGN", argLength: 2, reg: fp21, asm: "FCPSGN", earlyOk: true},                            // copysign arg0 -> arg1, float64
 
-		{name: "ORconst", argLength: 1, reg: gp11, asm: "OR", aux: "Int64", earlyOk: true},                                                                                                           // arg0|aux
-		{name: "XORconst", argLength: 1, reg: gp11, asm: "XOR", aux: "Int64", earlyOk: true},                                                                                                         // arg0^aux
-		{name: "ANDCCconst", argLength: 1, reg: regInfo{inputs: []regMask{gp.union(sp).union(sb)}, outputs: []regMask{gp}}, asm: "ANDCC", aux: "Int64", typ: "(Int,Flags)", earlyOk: true},           // arg0&aux == 0 // and-immediate sets CC on PPC, always.
-		{name: "ANDconst", argLength: 1, reg: regInfo{inputs: []regMask{gp.union(sp).union(sb)}, outputs: []regMask{gp}}, clobberFlags: true, asm: "ANDCC", aux: "Int64", typ: "Int", earlyOk: true}, // arg0&aux == 0 // and-immediate sets CC on PPC, always.
+		{name: "ORconst", argLength: 1, reg: gp11, asm: "OR", aux: "Int64", earlyOk: true},                                                                                                                   // arg0|aux
+		{name: "XORconst", argLength: 1, reg: gp11, asm: "XOR", aux: "Int64", earlyOk: true},                                                                                                                 // arg0^aux
+		{name: "ANDCCconst", argLength: 1, reg: regInfo{inputs: []regMask{gp.unionWith(sp).unionWith(sb)}, outputs: []regMask{gp}}, asm: "ANDCC", aux: "Int64", typ: "(Int,Flags)", earlyOk: true},           // arg0&aux == 0 // and-immediate sets CC on PPC, always.
+		{name: "ANDconst", argLength: 1, reg: regInfo{inputs: []regMask{gp.unionWith(sp).unionWith(sb)}, outputs: []regMask{gp}}, clobberFlags: true, asm: "ANDCC", aux: "Int64", typ: "Int", earlyOk: true}, // arg0&aux == 0 // and-immediate sets CC on PPC, always.
 
 		{name: "MOVBreg", argLength: 1, reg: gp11, asm: "MOVB", typ: "Int64", earlyOk: true},   // sign extend int8 to int64
 		{name: "MOVBZreg", argLength: 1, reg: gp11, asm: "MOVBZ", typ: "Int64", earlyOk: true}, // zero extend uint8 to uint64
@@ -405,7 +405,7 @@ func init() {
 		{name: "MOVWstorezero", argLength: 2, reg: gpstorezero, asm: "MOVW", aux: "SymOff", typ: "Mem", faultOnNilArg0: true, symEffect: "Write", addrSinkArg0: true}, // store zero 4 bytes
 		{name: "MOVDstorezero", argLength: 2, reg: gpstorezero, asm: "MOVD", aux: "SymOff", typ: "Mem", faultOnNilArg0: true, symEffect: "Write", addrSinkArg0: true}, // store zero 8 bytes
 
-		{name: "MOVDaddr", argLength: 1, reg: regInfo{inputs: []regMask{sp.union(sb).union(gp)}, outputs: []regMask{gp}}, aux: "SymOff", asm: "MOVD", rematerializeable: true, symEffect: "Addr", earlyOk: true}, // arg0 + auxInt + aux.(*gc.Sym), arg0=SP/SB/GP
+		{name: "MOVDaddr", argLength: 1, reg: regInfo{inputs: []regMask{sp.unionWith(sb).unionWith(gp)}, outputs: []regMask{gp}}, aux: "SymOff", asm: "MOVD", rematerializeable: true, symEffect: "Addr", earlyOk: true}, // arg0 + auxInt + aux.(*gc.Sym), arg0=SP/SB/GP
 
 		{name: "MOVDconst", argLength: 0, reg: gp01, aux: "Int64", asm: "MOVD", typ: "Int64", rematerializeable: true, earlyOk: true}, //
 		{name: "FMOVDconst", argLength: 0, reg: fp01, aux: "Float64", asm: "FMOVD", rematerializeable: true, earlyOk: true},           //
@@ -460,7 +460,7 @@ func init() {
 		{name: "LoweredGetCallerPC", reg: gp01, rematerializeable: true},
 
 		//arg0=ptr,arg1=mem, returns void.  Faults if ptr is nil.
-		{name: "LoweredNilCheck", argLength: 2, reg: regInfo{inputs: []regMask{gp.union(sp).union(sb)}, clobbers: tmp}, clobberFlags: true, nilCheck: true, faultOnNilArg0: true},
+		{name: "LoweredNilCheck", argLength: 2, reg: regInfo{inputs: []regMask{gp.unionWith(sp).unionWith(sb)}, clobbers: tmp}, clobberFlags: true, nilCheck: true, faultOnNilArg0: true},
 		// Round ops to block fused-multiply-add extraction.
 		{name: "LoweredRound32F", argLength: 1, reg: fp11, resultInArg0: true, zeroWidth: true},
 		{name: "LoweredRound64F", argLength: 1, reg: fp11, resultInArg0: true, zeroWidth: true},
@@ -713,7 +713,7 @@ func init() {
 		// It preserves R0 through R17 (except special registers R1, R2, R11, R12, R13), g, and R20 and R21,
 		// but may clobber anything else, including R31 (REGTMP).
 		// Returns a pointer to a write barrier buffer in R29.
-		{name: "LoweredWB", argLength: 1, reg: regInfo{clobbers: callerSave.minus(buildReg("R0 R3 R4 R5 R6 R7 R8 R9 R10 R14 R15 R16 R17 R20 R21 g")).union(buildReg("R31")), outputs: []regMask{buildReg("R29")}}, clobberFlags: true, aux: "Int64"},
+		{name: "LoweredWB", argLength: 1, reg: regInfo{clobbers: callerSave.minus(buildReg("R0 R3 R4 R5 R6 R7 R8 R9 R10 R14 R15 R16 R17 R20 R21 g")).unionWith(buildReg("R31")), outputs: []regMask{buildReg("R29")}}, clobberFlags: true, aux: "Int64"},
 
 		{name: "LoweredPubBarrier", argLength: 1, asm: "LWSYNC", hasSideEffects: true}, // Do data barrier. arg0=memory
 

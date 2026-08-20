@@ -1054,6 +1054,10 @@ func (p *printer) expr1(expr ast.Expr, prec1, depth int) {
 		p.print(token.STRUCT)
 		p.fieldList(x.Fields, true, x.Incomplete)
 
+	case *ast.UnionType:
+		p.print(token.UNION)
+		p.fieldList(x.Fields, true, x.Incomplete)
+
 	case *ast.FuncType:
 		p.print(token.FUNC)
 		p.signature(x)

@@ -1415,6 +1415,9 @@ func (p *parser) typeOrNil() Expr {
 	case _Struct:
 		return p.structType()
 
+	case _Union:
+		return p.unionType()
+
 	case _Interface:
 		return p.interfaceType()
 
@@ -1553,7 +1556,26 @@ func (p *parser) structType() *StructType {
 	p.want(_Struct)
 	p.want(_Lbrace)
 	p.list("struct type", _Semi, _Rbrace, func() bool {
-		p.fieldDecl(typ)
+		p.fieldDecl(&typ.FieldList, &typ.TagList)
+		return false
+	})
+
+	return typ
+}
+
+// UnionType = "union" "{" { FieldDecl ";" } "}" .
+func (p *parser) unionType() *UnionType {
+	if trace {
+		defer p.trace("unionType")()
+	}
+
+	typ := new(UnionType)
+	typ.pos = p.pos()
+
+	p.want(_Union)
+	p.want(_Lbrace)
+	p.list("union type", _Semi, _Rbrace, func() bool {
+		p.fieldDecl(&typ.FieldList, &typ.TagList)
 		return false
 	})
 
@@ -1607,21 +1629,21 @@ func (p *parser) funcResult() []*Field {
 	return nil
 }
 
-func (p *parser) addField(styp *StructType, pos Pos, name *Name, typ Expr, tag *BasicLit) {
+func (p *parser) addField(fields *[]*Field, tags *[]*BasicLit, pos Pos, name *Name, typ Expr, tag *BasicLit) {
 	if tag != nil {
-		for i := len(styp.FieldList) - len(styp.TagList); i > 0; i-- {
-			styp.TagList = append(styp.TagList, nil)
+		for i := len(*fields) - len(*tags); i > 0; i-- {
+			*tags = append(*tags, nil)
 		}
-		styp.TagList = append(styp.TagList, tag)
+		*tags = append(*tags, tag)
 	}
 
 	f := new(Field)
 	f.pos = pos
 	f.Name = name
 	f.Type = typ
-	styp.FieldList = append(styp.FieldList, f)
+	*fields = append(*fields, f)
 
-	if debug && tag != nil && len(styp.FieldList) != len(styp.TagList) {
+	if debug && tag != nil && len(*fields) != len(*tags) {
 		panic("inconsistent struct field list")
 	}
 }
@@ -1629,7 +1651,7 @@ func (p *parser) addField(styp *StructType, pos Pos, name *Name, typ Expr, tag *
 // FieldDecl      = (IdentifierList Type | AnonymousField) [ Tag ] .
 // AnonymousField = [ "*" ] TypeName .
 // Tag            = string_lit .
-func (p *parser) fieldDecl(styp *StructType) {
+func (p *parser) fieldDecl(fields *[]*Field, tags *[]*BasicLit) {
 	if trace {
 		defer p.trace("fieldDecl")()
 	}
@@ -1642,7 +1664,7 @@ func (p *parser) fieldDecl(styp *StructType) {
 			// embedded type
 			typ := p.qualifiedName(name)
 			tag := p.oliteral()
-			p.addField(styp, pos, nil, typ, tag)
+			p.addField(fields, tags, pos, nil, typ, tag)
 			break
 		}
 
@@ -1658,7 +1680,7 @@ func (p *parser) fieldDecl(styp *StructType) {
 				// embedded type T[P1, P2, ...]
 				typ.X = name // name == names[0]
 				tag := p.oliteral()
-				p.addField(styp, pos, nil, typ, tag)
+				p.addField(fields, tags, pos, nil, typ, tag)
 				break
 			}
 		} else {
@@ -1669,7 +1691,7 @@ func (p *parser) fieldDecl(styp *StructType) {
 		tag := p.oliteral()
 
 		for _, name := range names {
-			p.addField(styp, name.Pos(), name, typ, tag)
+			p.addField(fields, tags, name.Pos(), name, typ, tag)
 		}
 
 	case _Star:
@@ -1686,7 +1708,7 @@ func (p *parser) fieldDecl(styp *StructType) {
 			typ = p.qualifiedName(nil)
 		}
 		tag := p.oliteral()
-		p.addField(styp, pos, nil, newIndirect(pos, typ), tag)
+		p.addField(fields, tags, pos, nil, newIndirect(pos, typ), tag)
 
 	case _Lparen:
 		p.syntaxError("cannot parenthesize embedded type")
@@ -1703,7 +1725,7 @@ func (p *parser) fieldDecl(styp *StructType) {
 		}
 		p.got(_Rparen) // no need to complain if missing
 		tag := p.oliteral()
-		p.addField(styp, pos, nil, typ, tag)
+		p.addField(fields, tags, pos, nil, typ, tag)
 
 	default:
 		p.syntaxError("expected field name or embedded type")

@@ -824,7 +824,7 @@ func Lookdot(n *ir.SelectorExpr, t *types.Type, dostrcmp int) *types.Field {
 
 	types.CalcSize(t)
 	var f1 *types.Field
-	if t.IsStruct() {
+	if t.IsStruct() || t.IsUnion() {
 		f1 = Lookdot1(n, s, t, t.Fields(), dostrcmp)
 	} else if t.IsInterface() {
 		f1 = Lookdot1(n, s, t, t.AllMethods(), dostrcmp)

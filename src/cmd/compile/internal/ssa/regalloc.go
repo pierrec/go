@@ -175,7 +175,7 @@ func (r regMask) intersect(s regMask) regMask {
 	return regMask{r.v1 & s.v1, r.v2 & s.v2}
 }
 
-func (r regMask) union(s regMask) regMask {
+func (r regMask) unionWith(s regMask) regMask {
 	return regMask{r.v1 | s.v1, r.v2 | s.v2}
 }
 
@@ -784,7 +784,7 @@ func (s *regAllocState) init(f *Func) {
 	}
 
 	// Figure out which registers we're allowed to use.
-	s.allocatable = s.f.Config.gpRegMask.union(s.f.Config.fpRegMask).union(s.f.Config.specialRegMask).union(s.f.Config.simdRegMask)
+	s.allocatable = s.f.Config.gpRegMask.unionWith(s.f.Config.fpRegMask).unionWith(s.f.Config.specialRegMask).unionWith(s.f.Config.simdRegMask)
 	s.allocatable = s.allocatable.removeReg(s.SPReg)
 	s.allocatable = s.allocatable.removeReg(s.SBReg)
 	if s.f.Config.hasGReg {
@@ -1930,7 +1930,7 @@ func (s *regAllocState) regalloc(f *Func) {
 				s.clobberRegs(regspec.clobbers.minus(s.tmpused).minus(s.nospill))
 			}
 			s.freeRegs(regspec.clobbers)
-			s.tmpused = s.tmpused.union(regspec.clobbers)
+			s.tmpused = s.tmpused.unionWith(regspec.clobbers)
 
 			// Pick registers for outputs.
 			{
@@ -2129,7 +2129,7 @@ func (s *regAllocState) regalloc(f *Func) {
 			var likelyUsedRegs regMask
 			for _, live := range s.live[b.ID] {
 				if live.dist < unlikelyDistance {
-					likelyUsedRegs = likelyUsedRegs.union(s.values[live.ID].regs)
+					likelyUsedRegs = likelyUsedRegs.unionWith(s.values[live.ID].regs)
 				}
 			}
 			// Promote values we're going to use soon in the destination to registers.
@@ -2194,7 +2194,7 @@ func (s *regAllocState) regalloc(f *Func) {
 					m = m.minus(desired.avoid)
 				}
 				s.allocValToReg(v, m, false, b.Pos)
-				likelyUsedRegs = likelyUsedRegs.union(s.values[v.ID].regs)
+				likelyUsedRegs = likelyUsedRegs.unionWith(s.values[v.ID].regs)
 			}
 		}
 	badloop:
@@ -3579,7 +3579,7 @@ func (d *desiredState) remove(vid ID) [4]register {
 // changed
 func (d *desiredState) merge(x *desiredState) bool {
 	oldAvoid := d.avoid
-	d.avoid = d.avoid.union(x.avoid)
+	d.avoid = d.avoid.unionWith(x.avoid)
 	// There should only be a few desired registers, so
 	// linear insert is ok.
 	for _, e := range x.entries {

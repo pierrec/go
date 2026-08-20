@@ -350,7 +350,7 @@ func TypeExpr(t types.Type, qual types.Qualifier) ast.Expr {
 		// 	Op: |,
 		// 	Y: int64,
 		// }
-		var union ast.Expr
+		var unionExpr ast.Expr
 		for i := range t.Len() {
 			term := t.Term(i)
 			termExpr := TypeExpr(term.Type(), qual)
@@ -361,16 +361,16 @@ func TypeExpr(t types.Type, qual types.Qualifier) ast.Expr {
 				}
 			}
 			if i == 0 {
-				union = termExpr
+				unionExpr = termExpr
 			} else {
-				union = &ast.BinaryExpr{
-					X:  union,
+				unionExpr = &ast.BinaryExpr{
+					X:  unionExpr,
 					Op: token.OR,
 					Y:  termExpr,
 				}
 			}
 		}
-		return union
+		return unionExpr
 
 	case *types.Tuple:
 		panic("invalid input type types.Tuple")

@@ -52,10 +52,10 @@ func (check *Checker) isTerminating(s ast.Stmt, label string) bool {
 		}
 
 	case *ast.SwitchStmt:
-		return check.isTerminatingSwitch(s.Body, label)
+		return check.isTerminatingSwitch(s, s.Body, label)
 
 	case *ast.TypeSwitchStmt:
-		return check.isTerminatingSwitch(s.Body, label)
+		return check.isTerminatingSwitch(s, s.Body, label)
 
 	case *ast.SelectStmt:
 		for _, s := range s.Body.List {
@@ -86,7 +86,7 @@ func (check *Checker) isTerminatingList(list []ast.Stmt, label string) bool {
 	return false // all statements are empty
 }
 
-func (check *Checker) isTerminatingSwitch(body *ast.BlockStmt, label string) bool {
+func (check *Checker) isTerminatingSwitch(s ast.Stmt, body *ast.BlockStmt, label string) bool {
 	hasDefault := false
 	for _, s := range body.List {
 		cc := s.(*ast.CaseClause)
@@ -97,7 +97,54 @@ func (check *Checker) isTerminatingSwitch(body *ast.BlockStmt, label string) boo
 			return false
 		}
 	}
+	if !hasDefault {
+		// An exhaustive type switch on a union value covers all
+		// possible values: it acts as if it had a default case.
+		if sw, _ := s.(*ast.TypeSwitchStmt); sw != nil && check.unionSwitchIsExhaustive(sw) {
+			hasDefault = true
+		}
+	}
 	return hasDefault
+}
+
+// unionSwitchIsExhaustive reports whether the type switch sw covers
+// every member of the union type of its operand.
+func (check *Checker) unionSwitchIsExhaustive(sw *ast.TypeSwitchStmt) bool {
+	expr, _ := sw.Assign.(*ast.ExprStmt)
+	if expr == nil {
+		return false
+	}
+	ta, _ := expr.X.(*ast.TypeAssertExpr)
+	if ta == nil {
+		return false
+	}
+	t := check.TypeOf(ta.X)
+	if t == nil {
+		return false
+	}
+	sum, ok := t.Underlying().(*Sum)
+	if !ok {
+		return false
+	}
+	covered := make(map[*Var]bool)
+	for _, s := range sw.Body.List {
+		cc, _ := s.(*ast.CaseClause)
+		if cc == nil {
+			return false
+		}
+		if len(cc.List) == 0 {
+			return false
+		}
+		for _, e := range cc.List {
+			ct := check.TypeOf(e)
+			for _, f := range sum.fields {
+				if ct != nil && Identical(f.typ, ct) {
+					covered[f] = true
+				}
+			}
+		}
+	}
+	return len(covered) == len(sum.fields)
 }
 
 // TODO(gri) For nested breakable statements, the current implementation of hasBreak

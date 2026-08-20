@@ -638,7 +638,7 @@ func CanSSA(t *types.Type) bool {
 			return CanSSA(t.Elem())
 		}
 		return false
-	case types.TSTRUCT:
+	case types.TSTRUCT, types.TUNION:
 		if types.IsDirectIface(t) {
 			// Note: even if t.NumFields()>MaxStruct! See issue 77534.
 			return true

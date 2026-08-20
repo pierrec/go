@@ -400,7 +400,7 @@ func computeUnionTypeSet(check *Checker, unionSets map[*Union]*_TypeSet, pos tok
 		}
 		// The type set of a union expression is the union
 		// of the type sets of each term.
-		allTerms = allTerms.union(terms)
+		allTerms = allTerms.unionWith(terms)
 		if len(allTerms) > maxTermCount {
 			if check != nil {
 				check.errorf(atPos(pos), InvalidUnion, "cannot handle more than %d union terms (implementation limitation)", maxTermCount)

@@ -128,13 +128,13 @@ func init() {
 		w          = buildReg("X0 X1 X2 X3 X4 X5 X6 X7 X8 X9 X10 X11 X12 X13 X14 X16 X17 X18 X19 X20 X21 X22 X23 X24 X25 X26 X27 X28 X29 X30 X31")
 		x15        = buildReg("X15")
 		mask       = buildReg("K1 K2 K3 K4 K5 K6 K7")
-		gpsp       = gp.union(buildReg("SP"))
-		gpspsb     = gpsp.union(buildReg("SB"))
-		gpspsbg    = gpspsb.union(g)
-		callerSave = gp.union(w).union(mask).union(g) // runtime.setg (and anything calling it) may clobber g
+		gpsp       = gp.unionWith(buildReg("SP"))
+		gpspsb     = gpsp.unionWith(buildReg("SB"))
+		gpspsbg    = gpspsb.unionWith(g)
+		callerSave = gp.unionWith(w).unionWith(mask).unionWith(g) // runtime.setg (and anything calling it) may clobber g
 
-		vz = v.union(x15)
-		wz = w.union(x15)
+		vz = v.unionWith(x15)
+		wz = w.unionWith(x15)
 		x0 = buildReg("X0")
 	)
 	// Common slices of register masks
@@ -1161,7 +1161,7 @@ func init() {
 		// LoweredWB invokes runtime.gcWriteBarrier{auxint}. arg0=mem, auxint=# of buffer entries needed.
 		// It saves all GP registers if necessary, but may clobber others.
 		// Returns a pointer to a write barrier buffer in R11.
-		{name: "LoweredWB", argLength: 1, reg: regInfo{clobbers: callerSave.minus(gp.union(g)), outputs: []regMask{buildReg("R11")}}, clobberFlags: true, aux: "Int64"},
+		{name: "LoweredWB", argLength: 1, reg: regInfo{clobbers: callerSave.minus(gp.unionWith(g)), outputs: []regMask{buildReg("R11")}}, clobberFlags: true, aux: "Int64"},
 
 		{name: "LoweredHasCPUFeature", argLength: 0, reg: gp01, rematerializeable: true, typ: "UInt64", aux: "Sym", symEffect: "None", zeroUpperBits: 56},
 
@@ -1600,7 +1600,7 @@ func init() {
 		ParamFloatRegNames: "X0 X1 X2 X3 X4 X5 X6 X7 X8 X9 X10 X11 X12 X13 X14",
 		gpregmask:          gp,
 		fpregmask:          fp,
-		specialregmask:     mask.union(w.minus(v)),
+		specialregmask:     mask.unionWith(w.minus(v)),
 		simdregmask:        v,
 		framepointerreg:    int8(num["BP"]),
 		linkreg:            -1, // not used

@@ -470,6 +470,18 @@ func tconv2(b *bytes.Buffer, t *Type, verb rune, mode fmtMode, visited map[*Type
 			formatParams(b, t.Results(), mode, visited)
 		}
 
+	case TUNION:
+		b.WriteString("union {")
+		for i, f := range t.Members() {
+			if i != 0 {
+				b.WriteByte(';')
+			}
+			b.WriteString(f.Sym.Name)
+			b.WriteByte(' ')
+			tconv2(b, f.Type, 0, mode, visited)
+		}
+		b.WriteByte('}')
+
 	case TSTRUCT:
 		if m := t.StructType().Map; m != nil {
 			mt := m.MapType()

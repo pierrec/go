@@ -599,6 +599,10 @@ func (pw *pkgWriter) typIdx(typ types2.Type, dict *writerDict) typeInfo {
 		w.Code(pkgbits.TypeStruct)
 		w.structType(typ)
 
+	case *types2.Sum:
+		w.Code(pkgbits.TypeSum)
+		w.sumType(typ)
+
 	case *types2.Interface:
 		// Handle "any" as reference to its TypeName.
 		// The underlying "any" interface is canonical, so this logic handles both
@@ -649,6 +653,46 @@ func (w *writer) structType(typ *types2.Struct) {
 		w.typ(f.Type())
 		w.String(typ.Tag(i))
 		w.Bool(f.Embedded())
+	}
+}
+
+func (w *writer) sumType(typ *types2.Sum) {
+	w.Len(typ.Len())
+	for i := 0; i < typ.Len(); i++ {
+		f := typ.At(i)
+		w.pos(f)
+		w.selector(f)
+		w.typ(f.Type())
+		w.Bool(f.Embedded())
+	}
+}
+
+// sumElems writes the elements of a union composite literal. The types2
+// checker guarantees that the literal has at most one keyed element
+// naming one of the union's members. Field indices are adjusted by +1
+// to account for the compiler's hidden tag field.
+func (w *writer) sumElems(sum *types2.Sum, elems []syntax.Expr) {
+	w.Len(len(elems))
+	for _, elem := range elems {
+		kv, _ := elem.(*syntax.KeyValueExpr)
+		var key *syntax.Name
+		if kv != nil {
+			key, _ = kv.Key.(*syntax.Name)
+		}
+		idx := 1 // default: the first member (the zero value)
+		for i := 0; i < sum.Len(); i++ {
+			if key != nil && sum.At(i).Name() == key.Value {
+				idx = i + 1 // account for the hidden tag field
+				break
+			}
+		}
+		w.pos(elem)
+		w.Int(idx)
+		if kv != nil {
+			w.expr(kv.Value)
+		} else {
+			w.expr(elem)
+		}
 	}
 }
 
@@ -1735,8 +1779,13 @@ func (w *writer) switchStmt(stmt *syntax.SwitchStmt) {
 
 	var iface, tagType types2.Type
 	var tagTypeIsChan bool
+	var sum *types2.Sum
 	if guard, ok := stmt.Tag.(*syntax.TypeSwitchGuard); w.Bool(ok) {
 		iface = w.p.typeOf(guard.X)
+		if s, ok := iface.Underlying().(*types2.Sum); ok {
+			// type switch on a union value
+			sum, iface = s, nil
+		}
 
 		w.pos(guard)
 		if tag := guard.Lhs; w.Bool(tag != nil) {
@@ -1748,6 +1797,7 @@ func (w *writer) switchStmt(stmt *syntax.SwitchStmt) {
 			w.String(tag.Value)
 		}
 		w.expr(guard.X)
+		w.Bool(sum != nil)
 	} else {
 		tag := stmt.Tag
 
@@ -1840,7 +1890,21 @@ func (w *writer) switchStmt(stmt *syntax.SwitchStmt) {
 		w.pos(clause)
 
 		cases := syntax.UnpackListExpr(clause.Cases)
-		if iface != nil {
+		if sum != nil {
+			// union type switch: write the case member's index
+			w.Len(len(cases))
+			for _, cas := range cases {
+				typ := w.p.typeAndValue(cas).Type // a type expression, not a value
+				idx := 0
+				for i := 0; i < sum.Len(); i++ {
+					if types2.Identical(sum.At(i).Type(), typ) {
+						idx = i
+						break
+					}
+				}
+				w.Int(idx)
+			}
+		} else if iface != nil {
 			w.Len(len(cases))
 			for _, cas := range cases {
 				if w.Bool(isNil(w.p, cas)) {
@@ -2011,6 +2075,15 @@ func (w *writer) expr(expr syntax.Expr) {
 			w.p.fatalf(expr, "unexpected selection kind: %v", sel.Kind())
 
 		case types2.FieldVal:
+			// Union member access requires a run-time tag check.
+			if idx, ok := w.p.sumMemberIndex(expr.X, sel.Obj()); ok {
+				w.Code(exprUnionField)
+				w.expr(expr.X)
+				w.pos(expr)
+				w.Int(int(idx))
+				return
+			}
+
 			w.Code(exprFieldVal)
 			w.expr(expr.X)
 			w.pos(expr)
@@ -2527,6 +2600,8 @@ func (w *writer) compLit(lit *syntax.CompositeLit) {
 			w.arrayElems(typ.Elem(), lit.ElemList)
 		case *types2.Struct:
 			w.structElems(typ, lit.NKeys == 0, lit.ElemList)
+		case *types2.Sum:
+			w.sumElems(typ, lit.ElemList)
 		}
 		return
 	}
@@ -3436,4 +3511,23 @@ func (pw *pkgWriter) terminates(stmt syntax.Stmt) bool {
 	}
 
 	return false
+}
+
+// sumMemberIndex reports the index of obj within the union type of x's
+// type (following an optional pointer indirection).
+func (pw *pkgWriter) sumMemberIndex(x syntax.Expr, obj types2.Object) (int64, bool) {
+	utyp := pw.typeOf(x)
+	if ptr, ok := utyp.Underlying().(*types2.Pointer); ok {
+		utyp = ptr.Elem()
+	}
+	sum, ok := utyp.Underlying().(*types2.Sum)
+	if !ok {
+		return 0, false
+	}
+	for i := 0; i < sum.Len(); i++ {
+		if sum.At(i) == obj {
+			return int64(i), true
+		}
+	}
+	panic("unreachable")
 }

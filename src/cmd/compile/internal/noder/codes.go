@@ -47,6 +47,7 @@ const (
 	exprCompLit
 	exprFuncLit
 	exprFieldVal
+	exprUnionField
 	exprMethodVal
 	exprMethodExpr
 	exprIndex

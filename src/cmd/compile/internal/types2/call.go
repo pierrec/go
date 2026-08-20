@@ -925,6 +925,29 @@ func (check *Checker) selector(x *operand, e *syntax.SelectorExpr, wantType bool
 		goto Error
 	}
 
+	// Union member access: x.f selects the member f of a union value.
+	// The member's value is checked at run time; it is not addressable.
+	{
+		utyp := x.typ()
+		if p, ok := utyp.Underlying().(*Pointer); ok {
+			utyp = p.base // selecting on a *union implicitly dereferences
+		}
+		if u, ok := utyp.Underlying().(*Sum); ok {
+			for i, f := range u.fields {
+				if f.name == sel {
+					check.recordUse(e.Sel, f)
+					check.recordSelection(e, FieldVal, x.typ(), f, []int{i}, false)
+					x.mode_ = value
+					x.typ_ = f.typ
+					x.expr = e
+					return
+				}
+			}
+			check.errorf(e.Sel, MissingFieldOrMethod, "%s has no member %s", x.typ(), sel)
+			goto Error
+		}
+	}
+
 	obj, index, indirect = lookupFieldOrMethod(x.typ(), x.mode() == variable, check.pkg, sel, false)
 	if obj == nil {
 		// Don't report another error if the underlying type was invalid (go.dev/issue/49541).

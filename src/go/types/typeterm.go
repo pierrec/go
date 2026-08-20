@@ -46,7 +46,7 @@ func (x *term) equal(y *term) bool {
 }
 
 // union returns the union x ∪ y: zero, one, or two non-nil terms.
-func (x *term) union(y *term) (_, _ *term) {
+func (x *term) unionWith(y *term) (_, _ *term) {
 	// easy cases
 	switch {
 	case x == nil && y == nil:

@@ -535,7 +535,28 @@ func (r *reader) doTyp() *types.Type {
 		return r.interfaceType()
 	case pkgbits.TypeUnion:
 		return r.unionType()
+	case pkgbits.TypeSum:
+		return r.sumType()
 	}
+}
+
+// sumType reads a union (sum) type. The compiler represents union
+// values as structs with a hidden tag field (the first field) holding
+// the index of the active member.
+func (r *reader) sumType() *types.Type {
+	n := r.Len()
+	fields := make([]*types.Field, n+1)
+
+	fields[0] = types.NewField(src.NoXPos, typecheck.Lookup("$union.tag"), types.Types[types.TUINT8])
+
+	for i := 0; i < n; i++ {
+		field := types.NewField(r.pos(), r.selector(), r.typ())
+		if r.Bool() {
+			field.Embedded = 1
+		}
+		fields[i+1] = field
+	}
+	return types.NewUnion(fields)
 }
 
 func (r *reader) unionType() *types.Type {
@@ -2118,14 +2139,28 @@ func (r *reader) switchStmt(label *types.Sym) ir.Node {
 	var tag ir.Node
 	var ident *ir.Ident
 	var iface *types.Type
+	var unionSwitch bool
+	var unionVal ir.Node // union value read by the case bodies
 	if r.Bool() {
 		pos := r.pos()
 		if r.Bool() {
 			ident = ir.NewIdent(r.pos(), r.localIdent())
 		}
 		x := r.expr()
-		iface = x.Type()
-		tag = ir.NewTypeSwitchGuard(pos, ident, x)
+		if unionSwitch = r.Bool(); unionSwitch {
+			// type switch on a union value: lower to an expression
+			// switch on the hidden tag
+			var init ir.Nodes
+			unionVal = r.tempCopy(pos, x, &init)
+			t := unionVal.Type()
+			if t.IsPtr() {
+				t = t.Elem()
+			}
+			tag = typecheck.Expr(ir.InitExpr([]ir.Node(init), tagAccess(pos, t, unionVal)))
+		} else {
+			iface = x.Type()
+			tag = ir.NewTypeSwitchGuard(pos, ident, x)
+		}
 	} else {
 		tag = r.optExpr()
 	}
@@ -2139,7 +2174,16 @@ func (r *reader) switchStmt(label *types.Sym) ir.Node {
 
 		pos := r.pos()
 		var cases, rtypes []ir.Node
-		if iface != nil {
+		var caseIdx int64
+		singleCase := false
+		if unionSwitch {
+			cases = make([]ir.Node, r.Len())
+			singleCase = len(cases) == 1
+			for i := range cases {
+				caseIdx = int64(r.Int())
+				cases[i] = ir.NewInt(pos, caseIdx)
+			}
+		} else if iface != nil {
 			cases = make([]ir.Node, r.Len())
 			if len(cases) == 0 {
 				cases = nil // TODO(mdempsky): Unclear if this matters.
@@ -2176,14 +2220,32 @@ func (r *reader) switchStmt(label *types.Sym) ir.Node {
 		clause := ir.NewCaseStmt(pos, cases, nil)
 		clause.RTypes = rtypes
 
+		var name *ir.Name
 		if ident != nil {
-			name := r.curfn.NewLocal(r.pos(), ident.Sym(), r.typ())
+			name = r.curfn.NewLocal(r.pos(), ident.Sym(), r.typ())
 			r.addLocal(name)
-			clause.Var = name
-			name.Defn = tag
+			if !unionSwitch {
+				clause.Var = name
+				name.Defn = tag
+			}
 		}
 
 		clause.Body = r.stmts()
+
+		if unionSwitch && ident != nil {
+			// Assign the case variable from the union value: the
+			// matched member in single-member clauses, and the union
+			// value itself otherwise (multi-member clauses and the
+			// default clause).
+			var value ir.Node = unionVal
+			if singleCase {
+				value = r.unionMember(pos, unionVal, caseIdx)
+			}
+			as := ir.NewAssignStmt(pos, name, value)
+			as.Def = true
+			name.Defn = as
+			clause.Body = append([]ir.Node{typecheck.Stmt(as)}, clause.Body...)
+		}
 		clauses[i] = clause
 	}
 	if len(clauses) > 0 {
@@ -2286,6 +2348,12 @@ func (r *reader) expr() (res ir.Node) {
 		sym := r.selector()
 
 		return typecheck.XDotField(pos, x, sym)
+
+	case exprUnionField:
+		x := r.expr()
+		pos := r.pos()
+		idx := int64(r.Int())
+		return r.unionField(pos, x, idx)
 
 	case exprMethodVal:
 		recv := r.expr()
@@ -3229,7 +3297,7 @@ func (r *reader) compLit() ir.Node {
 			r.mapElems(elems)
 		case types.TSLICE:
 			r.arrayElems(n >= 0, elems)
-		case types.TSTRUCT:
+		case types.TSTRUCT, types.TUNION:
 			r.structElems(typ, n >= 0, elems)
 		}
 	} else {
@@ -3246,6 +3314,23 @@ func (r *reader) compLit() ir.Node {
 			}
 			*elemp = r.expr()
 		}
+	}
+
+	// Union literals: set the hidden tag to the active member's index
+	// (0 for the zero value, which is the first member's zero value).
+	if typ.Kind() == types.TUNION {
+		idx := int64(0)
+		for _, elem := range elems {
+			if sk, ok := elem.(*ir.StructKeyExpr); ok {
+				for i, m := range typ.Members() {
+					if m == sk.Field {
+						idx = int64(i)
+						break
+					}
+				}
+			}
+		}
+		elems = append(elems, ir.NewStructKeyExpr(pos, typ.TagField(), ir.NewInt(pos, idx)))
 	}
 
 	lit := typecheck.Expr(ir.NewCompLitExpr(pos, ir.OCOMPLIT, typ, elems))

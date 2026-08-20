@@ -208,7 +208,7 @@ func tcCompLit(n *ir.CompLitExpr) (res ir.Node) {
 
 		n.SetOp(ir.OMAPLIT)
 
-	case types.TSTRUCT:
+	case types.TSTRUCT, types.TUNION:
 		// Need valid field offsets for Xoffset below.
 		types.CalcSize(t)
 
